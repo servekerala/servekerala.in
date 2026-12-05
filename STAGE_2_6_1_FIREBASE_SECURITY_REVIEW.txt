@@ -1,0 +1,263 @@
+================================================================================
+SERVEKERALA.IN - STAGE 2.6.1
+FIREBASE SECURITY REVIEW - PRE-PRODUCTION GATE
+================================================================================
+Date: 2026-11-25
+Workspace: D:\Antigravity\servekerala.in
+Firebase Project: servekerala2026
+Status: REVIEW ONLY (firestore.rules NOT modified, NOT deployed)
+
+--------------------------------------------------------------------------------
+1. LOCAL VS. DEPLOYED RULES COMPARISON
+--------------------------------------------------------------------------------
+A. Environment & Deployed Ruleset Observation:
+   - Local rules file: D:\Antigravity\servekerala.in\firestore.rules (158 lines)
+   - Git baseline (HEAD:firestore.rules): 122 lines
+   - Firebase CLI (`firebase`) and Java (`java`) are NOT installed in this
+     workspace, so `firebase firestore:rules` CLI inspection and local
+     Firebase Emulator execution could not be run.
+   - Live `servekerala2026` behavior observed in Stage 2.6 Playwright checks:
+     * Unauthenticated `analytics_events.add(...)` -> `Missing or insufficient permissions.`
+       (Whereas local `firestore.rules` has `allow create: if true;`.)
+     * Unauthenticated reads on `service_requests`, `verification_requests`,
+       `seo_tracker_keywords` -> `permission-denied`.
+     * Conclusion: Live `servekerala2026` is running an older deployed ruleset
+       that predates local `firestore.rules` (and denies unauthenticated
+       `analytics_events` writes as well as lacking Phase 2A/2C rules).
+
+B. Diff Between Git Baseline (HEAD:firestore.rules) and Local firestore.rules:
+   1. `listings` (`allow create`):
+      - Baseline: `allow create: if true;`
+      - Local:    `allow create: if isAdmin() || (isVerifiedOwner(request.resource.data.get('ownerEmail', '')) && request.resource.data.get('status', '') == 'pending');`
+      - Impact:   Tightened (blocks anonymous listing creation & forces `pending`).
+   2. `verification_requests` (NEW in Phase 2A):
+      - Local:    `create` requires `email_verified == true`;
+                  `read` requires `isAdmin()` or `ownerEmail == request.auth.token.email`;
+                  `update, delete` require `isAdmin()`.
+   3. `service_requests` (NEW in Phase 2C):
+      - Local:    `create` validates `consentGiven == true`, `status == 'new'`,
+                  empty `assignedProviderIds` & `assignedOwnerEmails`, and
+                  string/length checks on `customerName`, `customerPhone`,
+                  `category`, `district`, `town`.
+                  `read` restricted to `isAdmin()` or verified email in
+                  `assignedOwnerEmails`.
+                  `update` restricted to `isAdmin()` or assigned verified owner
+                  modifying only `['status', 'providerResponses', 'updatedAt']`.
+                  `delete` restricted to `isAdmin()`.
+   4. All other collections (`leads`, `events`, `business_pages`, `cms_settings`,
+      `site_seo`, `page_generator_config`, `analytics_events`, `seo_tracker_*`):
+      - Unchanged from `HEAD:firestore.rules`.
+
+--------------------------------------------------------------------------------
+2. COLLECTION-BY-COLLECTION PERMISSION MATRIX (LOCAL firestore.rules)
+--------------------------------------------------------------------------------
+Helper Definitions:
+- `isAdmin()`: `request.auth != null && request.auth.token.email == 'servekerala.in@gmail.com'`
+- `isVerifiedOwner(email)`: signed in + `email_verified == true` + `email == token.email`
+- `isVerifiedProfileOwner(profile)`: signed in + `email_verified == true` + (`profile.email == token.email` OR `profile.ownerEmail == token.email`)
+- `ownsBusiness(id, coll)`: `email_verified == true` + `isVerifiedProfileOwner` on referenced `listings` or `business_pages` doc
+- `ownerProfileFieldsOnly()`: `affectedKeys().hasOnly(['name', 'shortDescription', 'description', 'servicesOffered', 'serviceIds', 'towns', 'phone', 'whatsapp', 'website', 'address', 'whyChooseUs', 'seoTitle', 'seoDescription', 'logo', 'coverImage', 'updatedAt'])` + `serviceIds` size cap (`100` premium / `10` regular)
+
+Matrix:
+1. `listings/{document}`
+   - Read:   Public (`if true`)
+   - Create: `isAdmin()` OR (`isVerifiedOwner(ownerEmail)` AND `status == 'pending'`)
+   - Update: `isAdmin()` OR (`isVerifiedProfileOwner` AND `ownerProfileFieldsOnly()`)
+   - Delete: `isAdmin()`
+
+2. `leads/{document}`
+   - Read:   `isAdmin()` OR `ownsBusiness(businessId, businessCollection)`
+   - Create: Public (`if true`) - NO schema/size/field validation
+   - Update: `isAdmin()`
+   - Delete: `isAdmin()`
+
+3. `verification_requests/{document}`
+   - Read:   `isAdmin()` OR (`request.auth != null && ownerEmail == token.email`) [NOTE: missing `email_verified` check]
+   - Create: `request.auth != null && email_verified == true` [NOTE: missing `ownerEmail` & `status == 'pending'` check]
+   - Update: `isAdmin()`
+   - Delete: `isAdmin()`
+
+4. `service_requests/{requestId}`
+   - Read:   `isAdmin()` OR (`email_verified == true && token.email in assignedOwnerEmails`)
+   - Create: Public if `consentGiven == true`, `status == 'new'`, empty assignments, valid `customerName` (>=2), `customerPhone` (>=10), `category`, `district`, `town`
+   - Update: `isAdmin()` OR (assigned verified owner modifying only `status`, `providerResponses`, `updatedAt`)
+   - Delete: `isAdmin()`
+
+5. `events/{document}`
+   - Read:   Public (`if true`)
+   - Create: `status == 'pending'` OR `request.auth != null`
+   - Update: `request.auth != null` [CRITICAL/HIGH: ANY signed-in user, NOT `isAdmin()`!]
+   - Delete: `request.auth != null` [CRITICAL/HIGH: ANY signed-in user, NOT `isAdmin()`!]
+
+6. `business_pages/{document}`
+   - Read:   Public (`if true`)
+   - Create: `isAdmin()`
+   - Update: `isAdmin()` OR (`isVerifiedProfileOwner` AND `ownerProfileFieldsOnly()`)
+   - Delete: `isAdmin()`
+
+7. `cms_settings/{document}`, `site_seo/{document}`, `page_generator_config/{document}`
+   - Read:   Public (`if true`)
+   - Write:  `request.auth != null` [HIGH: ANY signed-in user, NOT `isAdmin()`!]
+
+8. `analytics_events/{document}`
+   - Read:   `isAdmin()` OR `ownsBusiness(business_id, business_collection)`
+   - Create: Public (`if true`) - NO schema/type/size/key validation
+   - Update: `isAdmin()`
+   - Delete: `isAdmin()`
+
+9. `seo_tracker_runs/{doc}`, `seo_tracker_keywords/{doc}`, `seo_tracker_settings/{doc}`
+   - Read/Write: `isAdmin()`
+
+10. `storage.rules` (Related Firebase Rules)
+    - `/business_profiles/{ownerEmail}/**`: Read public; create/update `isVerifiedOwner(ownerEmail)` + image <= 5 MB; delete `isVerifiedOwner(ownerEmail)`.
+    - `/{legacyFolder}/**` (`logos`, `covers`, `gallery`): Read public; create/update ANY unauthenticated user up to 20 MB!
+
+--------------------------------------------------------------------------------
+3. CRITICAL REVIEW OF `analytics_events` (`allow create: if true;`)
+--------------------------------------------------------------------------------
+- Intentionality: Yes, `assets/js/activity-tracker.js` writes `page_view`,
+  `phone_click`, `whatsapp_click`, `website_click`, `callback_request`,
+  `business_profile_view`, `business_listing_submit`, and `form_lead` from
+  anonymous public visitors.
+- Submittable Fields: UNRESTRICTED. Any JSON keys and values up to Firestore's
+  1 MiB document limit can be submitted.
+- Validation: NONE. Field types, string lengths, allowed `event_name` values,
+  and timestamps are not checked.
+- Private Data / PII Risk: A client could submit arbitrary PII (`phone`, `email`,
+  etc.) into `analytics_events`. Read-back is restricted to `isAdmin()` or
+  `ownsBusiness(...)`, so third parties cannot read it, but admins/owners would
+  receive unvalidated data and dashboards could be poisoned with fake
+  `business_id` / `phone_click` events.
+- Abusive Write Volume Protection: NONE in Firestore rules (Firestore rules
+  cannot rate-limit by IP or request frequency). Mitigating write-flood abuse
+  requires Firebase App Check (recommended) or routing writes through a
+  rate-limited backend endpoint.
+
+--------------------------------------------------------------------------------
+4. SECURITY VULNERABILITIES & SEVERITY
+--------------------------------------------------------------------------------
+[HIGH-1] Any Authenticated User Can Overwrite Global Site Config & SEO
+  - Collections: `cms_settings`, `site_seo`, `page_generator_config` (lines 122-135)
+  - Cause: `allow write: if request.auth != null;` instead of `isAdmin()`.
+  - Impact: Any registered business owner or customer with a Firebase Auth token
+    can deface global announcements, categories, SEO metadata, or page generator
+    config across the entire site.
+
+[HIGH-2] Any Authenticated User Can Approve, Modify, or Delete Any Event
+  - Collection: `events` (lines 108-110)
+  - Cause: `allow update, delete: if request.auth != null;` and `allow create: if ... || request.auth != null;`.
+  - Impact: Any signed-in non-admin can self-approve events or delete/modify
+    other users' events.
+
+[HIGH-3] Unvalidated `allow create: if true;` on `analytics_events` and `leads`
+  - Collections: `analytics_events` (line 139), `leads` (line 62)
+  - Cause: Zero schema, key allowlist, type, or size validation.
+  - Impact: Arbitrary 1 MiB document injection, analytics metric poisoning, and
+    potential storage/write-quota abuse.
+
+[HIGH-4] `verification_requests` Missing `ownerEmail` & `email_verified` Guards
+  - Collection: `verification_requests` (lines 70-71)
+  - Cause: `create` does not enforce `request.resource.data.get('ownerEmail', '') == request.auth.token.email`
+    or `status == 'pending'`; `read` does not check `email_verified == true`.
+  - Impact: A verified user can submit fake verification requests under another
+    owner's email or with `status: 'approved'`.
+
+[MEDIUM-1] `listings` `create` Allows Pre-Populated Trust/Tier Fields
+  - Collection: `listings` (lines 53-54)
+  - Cause: Owner `create` only checks `ownerEmail` and `status == 'pending'`,
+    not `verificationStatus`, `verificationTier`, `isVerified`, or `listingTier`.
+  - Impact: If an admin approves a pending listing without resetting those
+    fields, a user-submitted listing could inherit `verified` or `premium` status.
+
+[MEDIUM-2] `listings` Public Read Exposes `ownerEmail`
+  - Collection: `listings` (line 52)
+  - Cause: `ownerEmail` is stored on `listings` documents (`business-dashboard.js:236`)
+    which have `allow read: if true;`.
+  - Impact: Scrapers can enumerate business owners' login emails.
+
+[MEDIUM-3] `service_requests` Update Allows Cross-Provider Map Overwrite & Uncapped Create
+  - Collection: `service_requests` (lines 77-99)
+  - Cause: `create` has no `.hasOnly([...])` or max-length limits; `update`
+    allows any assigned owner to overwrite `status` or the entire
+    `providerResponses` map (including other assigned providers' responses).
+
+[MEDIUM-4] `isVerifiedProfileOwner` Matches Public `email` Field
+  - Helper: `isVerifiedProfileOwner` (lines 16-21)
+  - Cause: Matches `profile.get('email', '')` OR `profile.get('ownerEmail', '')`.
+  - Impact: If `email` is a public contact email different from `ownerEmail`,
+    verifying an account with that contact email grants profile edit rights.
+
+[MEDIUM-5] `storage.rules` Allows Unauthenticated 20 MB Uploads to Legacy Folders
+  - Rules: `storage.rules` (lines 26-30)
+  - Cause: `logos`, `covers`, `gallery` allow unauthenticated `create, update`.
+
+[LOW-1] Single Hardcoded Admin Gmail in `isAdmin()`
+  - Helper: `isAdmin()` (line 6) hardcodes `'servekerala.in@gmail.com'` instead
+    of Firebase Custom Claims (`request.auth.token.admin == true`).
+
+--------------------------------------------------------------------------------
+5. EMULATOR TEST RESULTS & VERIFICATION STATUS
+--------------------------------------------------------------------------------
+- Firebase Emulator Suite Status: NOT AVAILABLE IN THIS ENVIRONMENT.
+  Both `firebase` CLI and `java` runtime are missing on this machine, so
+  automated emulator tests for Anonymous, Customer, Owner A, Owner B,
+  Non-Admin, and Admin could NOT be executed.
+- Actually Observed Tests (Live `servekerala2026` Unauthenticated + Phase 2C):
+  * Unauthenticated read `service_requests`       -> `permission-denied` (PASS)
+  * Unauthenticated read `verification_requests`  -> `permission-denied` (PASS)
+  * Unauthenticated read `seo_tracker_keywords`   -> `permission-denied` (PASS)
+  * Unauthenticated write `analytics_events`      -> `permission-denied` (LIVE RULESET OLDER THAN LOCAL)
+  * `node scripts/test-phase2c.js` (9/9)          -> PASS (local logic & rule expectation check)
+- Untested Flows Requiring Emulator or Staged Auth Credentials:
+  * Owner A vs. Owner B isolation on `listings`, `leads`, `verification_requests`, `service_requests`.
+  * Authenticated non-admin write attempts against `cms_settings`, `site_seo`, `page_generator_config`, `events`.
+  * Authorised `servekerala.in@gmail.com` admin mutations.
+
+--------------------------------------------------------------------------------
+6. RECOMMENDED RULE CHANGES (PROPOSAL ONLY - DO NOT APPLY WITHOUT APPROVAL)
+--------------------------------------------------------------------------------
+1. Restrict `cms_settings`, `site_seo`, `page_generator_config` `write` to `isAdmin()`.
+2. Restrict `events` `update, delete` to `isAdmin()`, and `create` to `request.resource.data.status == 'pending'` (unless `isAdmin()`).
+3. Tighten `analytics_events` `allow create` to validate:
+   - `request.resource.data.keys().hasOnly(['event_name', 'visitor_id', 'business_id', 'business_collection', 'business_name', 'category', 'district', 'town', 'page_path', 'page_title', 'button_location', 'timestamp', 'source', 'medium', 'campaign', 'term', 'referrer', 'device'])`
+   - `event_name in ['page_view', 'whatsapp_click', 'phone_click', 'website_click', 'callback_request', 'business_profile_view', 'business_listing_submit', 'form_lead']`
+   - String type & max-length checks (e.g. `size() <= 300`), plus `timestamp == request.time`.
+   - Enable Firebase App Check to mitigate anonymous write flooding.
+4. Tighten `leads` `allow create` with `.hasOnly([...])` and string/length validation.
+5. Tighten `verification_requests` `create` to require `request.resource.data.get('ownerEmail', '') == request.auth.token.email` and `status == 'pending'`, and `read` to require `email_verified == true`.
+6. Tighten `listings` `create` to forbid setting `isVerified: true`, `verificationStatus: 'verified'`, or `listingTier: 'premium'` on user-created pending docs.
+7. Tighten `service_requests` `create` with max-length checks and `.hasOnly([...])`, and restrict `providerResponses` updates to the owner's own provider key where possible.
+
+--------------------------------------------------------------------------------
+7. DEPLOYMENT RISKS & ROLLBACK PLAN
+--------------------------------------------------------------------------------
+- Risks of Deploying Local Rules As-Is:
+  1. Deploying without fixing `[HIGH-1]` and `[HIGH-2]` leaves `cms_settings`,
+     `site_seo`, `page_generator_config`, and `events` writable by ANY signed-in
+     user.
+  2. Deploying `analytics_events` `allow create: if true;` without field/size
+     validation (`[HIGH-3]`) opens an unvalidated public write surface.
+  3. Deploying `service_requests` and `verification_requests` without fixing
+     `[HIGH-4]` allows impersonated `ownerEmail` verification submissions.
+- Rollback Plan:
+  - Before any `firebase deploy --only firestore:rules`, export/save the current
+    live ruleset from Firebase Console (`Firestore Database -> Rules -> History`)
+    so the previous active ruleset version can be restored in one click in
+    Firebase Console Rules History if any client regression occurs.
+
+--------------------------------------------------------------------------------
+8. FINAL RECOMMENDATION
+--------------------------------------------------------------------------------
+NOT SAFE TO DEPLOY
+
+Reason: While Phase 2A/2C additions (`service_requests`, `verification_requests`,
+and `listings` create hardening) improve the baseline, the local `firestore.rules`
+still contains 4 High-severity access-control / validation gaps (`cms_settings`,
+`site_seo`, `page_generator_config`, `events` using `request.auth != null`
+instead of `isAdmin()`, unvalidated `analytics_events` & `leads` creates, and
+missing `ownerEmail` enforcement on `verification_requests` create), and
+Firebase Emulator Suite tests could not be run in this environment because
+`firebase` CLI and `java` are not installed.
+
+STOPPING HERE FOR FOUNDER APPROVAL.
+================================================================================

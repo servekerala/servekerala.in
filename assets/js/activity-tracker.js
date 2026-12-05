@@ -92,10 +92,32 @@ if (typeof firebase !== 'undefined') {
     return 'Direct / Organic';
   }
 
+  function shouldSkipFirestoreAnalytics(pagePath) {
+    const host = (window.location && window.location.hostname) || '';
+    if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.local')) {
+      return true;
+    }
+    if (String(pagePath || window.location.pathname || '').startsWith('/admin')) {
+      return true;
+    }
+    try {
+      if (localStorage.getItem('sk_is_admin') === 'true') return true;
+      if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+        const email = (firebase.auth().currentUser.email || '').toLowerCase();
+        if (email === 'servekerala.in@gmail.com') return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   // Master function to push structured events to dataLayer and Firestore
   window.pushAnalyticsEvent = function(eventName, params = {}) {
     const pagePath = params.page_path || window.location.pathname;
     const pageTitle = params.page_title || document.title || 'ServeKerala';
+
+    if (String(pagePath || '').startsWith('/admin')) {
+      try { localStorage.setItem('sk_is_admin', 'true'); } catch (_) {}
+    }
 
     // 1. Push to GTM dataLayer
     window.dataLayer = window.dataLayer || [];
@@ -119,7 +141,7 @@ if (typeof firebase !== 'undefined') {
       'form_lead'
     ];
 
-    if (fsLogEvents.includes(eventName)) {
+    if (fsLogEvents.includes(eventName) && !shouldSkipFirestoreAnalytics(pagePath)) {
       const urlCtx = parseUrlContext(pagePath);
       const district = params.district || urlCtx.district || '';
       const category = params.category || urlCtx.category || '';
@@ -144,7 +166,11 @@ if (typeof firebase !== 'undefined') {
         term: getUrlParam('utm_term') || '',
         referrer: document.referrer || '',
         device: (/Mobi|Android|iPhone/i.test(navigator.userAgent)) ? 'Mobile' : 'Desktop'
-      }).catch(err => console.error("Firestore analytics log error:", err));
+      }).catch(err => {
+        if (err && err.code !== 'permission-denied') {
+          console.warn('Firestore analytics log skipped:', err.code || err.message);
+        }
+      });
     }
   };
 

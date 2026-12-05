@@ -10,8 +10,19 @@ function getHtmlFiles(dir, fileList = []) {
     const fullPath = path.join(dir, file);
     const relativePath = path.relative(rootDir, fullPath);
     
-    // Ignore specific directories and files
-    if (file.startsWith('.') || file === 'node_modules' || file === 'assets' || file === 'scripts' || relativePath.startsWith('admin') || relativePath.startsWith('scratch-')) {
+    // Ignore specific directories and utility/shell pages
+    const normRel = relativePath.replace(/\\/g, '/');
+    if (
+      file.startsWith('.') ||
+      file === 'node_modules' ||
+      file === 'assets' ||
+      file === 'scripts' ||
+      normRel.startsWith('admin') ||
+      normRel.startsWith('scratch-') ||
+      normRel.startsWith('audit-') ||
+      normRel === 'listing/index.html' ||
+      /^(business|dashboard|remove-listing|submit-event|events\/detail|events\/submit)(\/|$)/.test(normRel)
+    ) {
       continue;
     }
     

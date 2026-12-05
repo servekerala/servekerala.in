@@ -94,15 +94,32 @@ if (typeof firebase !== 'undefined') {
   if (firebase.apps.length === 0) {
     firebase.initializeApp(firebaseConfig);
   }
+  const auth = firebase.auth();
   const db = firebase.firestore();
   const storage = firebase.storage();
 
   document.addEventListener('DOMContentLoaded', () => {
     const listingForm = document.getElementById('listing-form');
     const statusMsg = document.getElementById('form-status-message');
+    const ownerGate = document.getElementById('owner-signup-gate');
+    const applicationLayout = document.querySelector('.profile-main-layout');
     const nextBtn = document.getElementById('next-step-btn');
     const prevBtn = document.getElementById('prev-step-btn');
     const customServiceChk = document.getElementById('request-custom-service-chk');
+
+    if (ownerGate && applicationLayout) {
+      applicationLayout.hidden = true;
+      auth.onAuthStateChanged(user => {
+        const canApply = Boolean(user && user.emailVerified);
+        ownerGate.hidden = canApply;
+        ownerGate.style.display = canApply ? 'none' : 'block';
+        applicationLayout.hidden = !canApply;
+        applicationLayout.style.display = canApply ? '' : 'none';
+        if (user && !user.emailVerified) {
+          ownerGate.querySelector('p').textContent = `Verify ${user.email} to continue. After verification, return to this page and your listing application will unlock.`;
+        }
+      });
+    }
     
     if (!listingForm || !statusMsg) return;
 
@@ -1210,6 +1227,7 @@ if (typeof firebase !== 'undefined') {
           phone: phone,
           whatsapp: whatsapp,
           email: email,
+          ...(auth.currentUser && auth.currentUser.email ? { ownerEmail: auth.currentUser.email.trim().toLowerCase() } : {}),
           description: descText,
           
           servicesOffered: serviceNames.join('\n'), 
@@ -1289,7 +1307,8 @@ if (typeof firebase !== 'undefined') {
               <div style="text-align: center; padding: 40px 20px;">
                 <div style="font-size: 64px; color: var(--primary); margin-bottom: 16px;">✓</div>
                 <h2 style="color: var(--primary); margin-bottom: 16px;">Application Submitted Successfully!</h2>
-                <p style="color: var(--text-muted); font-size: 16px; margin-bottom: 32px; line-height: 1.6;">Thank you for registering your business. Your application has been securely saved.<br>Our moderation team will review and publish your listing within 24 hours.</p>
+                <p style="color: var(--text-muted); font-size: 16px; margin-bottom: 24px; line-height: 1.6;">Thank you for registering your business. Your application has been securely saved.<br>Our team will review your listing before publication.</p>
+                <p style="color: var(--text-muted); font-size: 15px; margin-bottom: 28px; line-height: 1.6;">This application is linked to your owner account. Track its review status in the <a href="/dashboard/" style="font-weight:700;color:var(--primary);">owner dashboard</a>.</p>
                 <a href="/" class="btn-primary" style="display: inline-block; padding: 12px 32px; text-decoration: none;">Return to Home</a>
               </div>
             `;

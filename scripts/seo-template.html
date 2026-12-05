@@ -12,12 +12,13 @@
   <!-- Google Fonts Preconnect & Main CSS -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="/assets/css/main.css?v=26.1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&display=swap">
+  <link rel="stylesheet" href="/assets/css/main.css?v=27.0">
   <script src="/assets/js/search.js?v=2.3" defer></script>
 
   <!-- Firebase SDKs -->
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js" defer></script>
 
   <!-- ================= GOOGLE TAG MANAGER ================= -->
   <script>
@@ -43,13 +44,15 @@
 <!-- ================= HEADER ================= -->
 <header class="site-header">
   <div class="container">
-    <a href="/" class="logo" aria-label="ServeKerala.in Home"><img src="/assets/images/logo.png?v=2" alt="ServeKerala.in Logo" style="height: 45px; width: auto;"></a>
+    <a href="/" class="logo" aria-label="ServeKerala.in Home"><img src="/assets/images/logo.png?v=2" alt="ServeKerala.in Logo" width="45" height="45" style="height: 45px; width: auto;"></a>
     
     <nav class="main-nav">
       <a href="/">Home</a>
       <a href="/services/">Services</a>
-      <a href="/list-your-business/" class="nav-cta">List Your Business</a>
+      <a href="/request-service/">Request Service</a>
+      <a href="/events/">Events</a>
       <a href="/contact/">Contact</a>
+      <a href="/list-your-business/" class="nav-cta">List Your Business</a>
     </nav>
     <button class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation menu" aria-expanded="false">
       <span class="bar"></span><span class="bar"></span><span class="bar"></span>
@@ -59,12 +62,14 @@
 <div class="mobile-nav-overlay" id="mobile-nav-overlay"></div>
 <div class="mobile-nav-drawer" id="mobile-nav-drawer">
   <div class="mobile-nav-header">
-    <a href="/" class="mobile-nav-logo"><img src="/assets/images/logo.png?v=2" alt="ServeKerala.in Logo" style="height: 35px; width: auto;"></a>
-    <button class="mobile-nav-close" id="mobile-nav-close">&#10005;</button>
+    <a href="/" class="mobile-nav-logo"><img src="/assets/images/logo.png?v=2" alt="ServeKerala.in Logo" width="35" height="35" style="height: 35px; width: auto;"></a>
+    <button class="mobile-nav-close" id="mobile-nav-close" aria-label="Close navigation menu">&#10005;</button>
   </div>
   <div class="mobile-nav-links">
     <a href="/">🏠 Home</a>
     <a href="/services/">🔧 Services</a>
+    <a href="/request-service/">📝 Request Service</a>
+    <a href="/events/">🎉 Events</a>
     <a href="/contact/">📞 Contact</a>
     <a href="/list-your-business/" class="nav-cta">List Your Business</a>
   </div>
@@ -191,6 +196,7 @@
 
 <!-- Fetch Listings Script -->
 <script>
+window.addEventListener('DOMContentLoaded', function() {
   const firebaseConfig = {
     apiKey: "AIzaSyCX0GVM7M09qd2b5FlgvETPzJL702MMpMc",
     authDomain: "servekerala2026.firebaseapp.com",
@@ -201,7 +207,10 @@
     measurementId: "G-P3J3NLRKDL"
   };
 
-  firebase.initializeApp(firebaseConfig);
+  if (typeof firebase === 'undefined') return;
+  if (firebase.apps.length === 0) {
+    firebase.initializeApp(firebaseConfig);
+  }
   const db = firebase.firestore();
 
   const container = document.getElementById('seo-listings-container');
@@ -240,7 +249,12 @@
         
         let actionsHTML = '';
         if (item.phone) actionsHTML += `<a href="tel:${item.phone.replace(/[^0-9+]/g, '')}" class="btn btn-primary" style="flex:1;text-align:center;">📞 Call</a>`;
-        if (item.whatsapp) actionsHTML += `<a href="https://wa.me/${item.whatsapp.replace(/[^0-9+]/g, '')}" target="_blank" class="btn btn-outline" style="flex:1;text-align:center;">💬 WhatsApp</a>`;
+        if (item.whatsapp) {
+          const waDigits = item.whatsapp.replace(/\D/g, '');
+          const waNum = waDigits.length === 10 ? `91${waDigits}` : waDigits;
+          const waMsg = encodeURIComponent(`Hello ${item.name || ''}, I found your verified profile on ServeKerala.in for ${serviceId} in ${townName || districtId}.`);
+          actionsHTML += `<a href="https://wa.me/${waNum}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="flex:1;text-align:center;">💬 WhatsApp</a>`;
+        }
 
         const card = document.createElement('div');
         card.className = 'info-box';
@@ -267,6 +281,7 @@
       container.setAttribute('aria-busy', 'false');
       container.innerHTML = '<div class="directory-empty-state" role="status"><h2>Listings could not be loaded</h2><p>Please refresh the page or try again shortly.</p></div>';
     });
+});
 </script>
 
 </body>

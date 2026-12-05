@@ -1,0 +1,168 @@
+================================================================================
+SERVEKERALA.IN - STAGE 2.6.2
+FIREBASE SECURITY REMEDIATION PREPARATION REPORT
+================================================================================
+Date: 2026-11-25
+Workspace: D:\Antigravity\servekerala.in
+Firebase Project: servekerala2026
+Status: PREPARATION ONLY (Active firestore.rules & storage.rules UNTOUCHED)
+
+Deliverables Created in D:\Antigravity\servekerala.in\audit-stage2-6-2\:
+1. firestore.rules.candidate
+2. storage.rules.candidate
+3. STAGE_2_6_2_REMEDIATION_REPORT.txt (this file)
+
+--------------------------------------------------------------------------------
+1. OLD VS. CANDIDATE RULES COMPARISON
+--------------------------------------------------------------------------------
+A. Firestore Rules (`firestore.rules` -> `audit-stage2-6-2/firestore.rules.candidate`)
+   1. `isAdmin()`:
+      - Old: `request.auth != null && request.auth.token.email == 'servekerala.in@gmail.com'`
+      - Candidate: Added `request.auth.token.email_verified == true`.
+   2. `isVerifiedProfileOwner(profile)`:
+      - Old: Matched `profile.get('email', '')` OR `profile.get('ownerEmail', '')`.
+      - Candidate: Uses ONLY authoritative `profile.get('ownerEmail', '') != ''` (blocks public `email` spoofing).
+   3. `listings` (`allow create`):
+      - Old: Checked `ownerEmail` + `status == 'pending'`.
+      - Candidate: Also requires `isVerified == false`, `verificationStatus == 'unverified'`, `verificationTier == 'none'`, `listingTier == 'regular'`, and `name` string (2..160 chars).
+   4. `leads` (`allow create`):
+      - Old: `allow create: if true;`
+      - Candidate: Exact 15-key `hasOnly([...])` allowlist, `status == 'new'`, required `customerName` (2..120), `customerPhone` (10..20), `businessId` (1..128), and optional string length caps.
+   5. `verification_requests`:
+      - Old: `create` only checked `email_verified == true`; `read` omitted `email_verified`.
+      - Candidate: `create` requires `isVerifiedOwner(ownerEmail)` + `status == 'pending'`; `read` requires `isAdmin() || isVerifiedOwner(ownerEmail)`.
+   6. `service_requests`:
+      - Old: `create` had no `hasOnly` or max-length limits; `update` allowed any assigned owner to modify `providerResponses` freely.
+      - Candidate: `create` enforces exact 21-key `hasOnly`, `providerResponses.size() == 0`, and string length caps; `update` enforces valid `status` enum, prevents deleting existing `providerResponses` keys (`hasAll`), limits changes to at most 1 key in `assignedProviderIds`.
+   7. `events`:
+      - Old: `create` allowed any signed-in user to bypass `'pending'`; `update, delete` allowed ANY `request.auth != null`.
+      - Candidate: Public `create` restricted to exact 19 keys, `status == 'pending'`, `isFeatured == false`, string/length checks; `update, delete` restricted strictly to `isAdmin()`.
+   8. `cms_settings`, `site_seo`, `page_generator_config`:
+      - Old: `allow write: if request.auth != null;`
+      - Candidate: `allow write: if isAdmin();`
+   9. `analytics_events` (`allow create`):
+      - Old: `allow create: if true;`
+      - Candidate: Exact 18-key `hasOnly([...])`, `event_name` in 8 allowed values, `timestamp == request.time`, `visitor_id` (4..80), `device in ['Mobile', 'Desktop']`, and max length caps on all strings.
+
+B. Storage Rules (`storage.rules` -> `audit-stage2-6-2/storage.rules.candidate`)
+   1. `/business_profiles/{ownerEmail}/**`:
+      - Preserved public reads and verified-owner writes (<= 5 MB `image/(jpeg|png|webp)`), added `isAdmin()` override.
+   2. `/{legacyFolder}/**` (`logos`, `covers`, `gallery`):
+      - Old: Unauthenticated `create, update` up to 20 MB.
+      - Candidate: Removed unauthenticated uploads! Requires `isAdmin()` or `email_verified == true`, capped at 5 MB `image/(jpeg|png|webp)`, `delete` restricted to `isAdmin()`.
+
+--------------------------------------------------------------------------------
+2. FINDING-BY-FINDING REMEDIATION REPORT (FROM STAGE 2.6.1)
+--------------------------------------------------------------------------------
+- [HIGH-1] `cms_settings`, `site_seo`, `page_generator_config` writable by any auth user
+  -> Status: FIXED IN CANDIDATE RULES (`allow write: if isAdmin();`)
+- [HIGH-2] `events` updatable/deletable by any auth user
+  -> Status: FIXED IN CANDIDATE RULES (`allow update, delete: if isAdmin();`, validated `pending` create)
+- [HIGH-3a] `analytics_events` unvalidated `allow create: if true;`
+  -> Status: FIXED IN CANDIDATE RULES (18-key allowlist, event enum, lengths, `request.time`)
+  -> Note: Write-volume rate limiting REQUIRES FIREBASE CONFIGURATION (App Check).
+- [HIGH-3b] `leads` unvalidated `allow create: if true;`
+  -> Status: FIXED IN CANDIDATE RULES (15-key allowlist, `status == 'new'`, lengths)
+- [HIGH-4] `verification_requests` missing `ownerEmail` & `email_verified` guards
+  -> Status: FIXED IN CANDIDATE RULES (`isVerifiedOwner` + `status == 'pending'`)
+- [MEDIUM-1] `listings` `create` allows pre-populated trust/tier fields
+  -> Status: FIXED IN CANDIDATE RULES (enforces unverified/regular defaults on owner create)
+- [MEDIUM-2] `listings` public read exposes `ownerEmail`
+  -> Status: REQUIRES APPLICATION CHANGES (moving `ownerEmail` to a private subcollection/doc would break `business-dashboard.js:236` query without app refactor; left documented as architectural risk)
+- [MEDIUM-3] `service_requests` uncapped create & cross-provider map overwrite
+  -> Status: PARTIALLY FIXED IN CANDIDATE RULES (create allowlist/lengths fixed; update blocks deleting existing keys and non-assigned keys). Full per-provider isolation inside `providerResponses` REQUIRES APPLICATION CHANGES (subcollection or backend API).
+- [MEDIUM-4] `isVerifiedProfileOwner` matched public `email` field
+  -> Status: FIXED IN CANDIDATE RULES (authoritative `ownerEmail` only)
+- [MEDIUM-5] `storage.rules` unauthenticated 20 MB uploads to `logos/`, `covers/`, `gallery/`
+  -> Status: FIXED IN CANDIDATE RULES (requires verified auth or admin, 5 MB limit)
+  -> Note: `list-your-business/` (`listing.js`) REQUIRES APPLICATION CHANGES if anonymous users submit images directly to Storage before signing in.
+- [LOW-1] Single hardcoded admin email in `isAdmin()`
+  -> Status: REQUIRES FIREBASE CONFIGURATION (Firebase Custom Claims `admin: true` if multi-admin is needed later).
+
+--------------------------------------------------------------------------------
+3. APPLICATION COMPATIBILITY REPORT
+--------------------------------------------------------------------------------
+Inspected actual client JS & HTML payloads without modifying any app files:
+1. `assets/js/activity-tracker.js` (lines 111-147):
+   - Writes 18 exact fields (`event_name`, `visitor_id`, `business_id`, `business_collection`, `business_name`, `category`, `district`, `town`, `page_path`, `page_title`, `button_location`, `timestamp: serverTimestamp()`, `source`, `medium`, `campaign`, `term`, `referrer`, `device`) for 8 `fsLogEvents`.
+   - Compatibility: 100% COMPATIBLE with candidate `analytics_events` rule.
+   - Note: `request-service.js:284-297` calls `pushAnalyticsEvent` with `request_form_view`, `request_form_start`, `request_form_abandoned`, `request_submitted` — these are NOT in `activity-tracker.js` `fsLogEvents` (they go to GTM `dataLayer` only). If ever added to `fsLogEvents`, add them to the Firestore `event_name` allowlist too.
+   - Note: `business-dashboard.js:500` calls `pushAnalyticsEvent('provider_enquiry_status', ...)` — also GTM-only (`not in fsLogEvents`).
+2. `assets/js/lead-engine.js` (lines 505-525):
+   - Writes 15 exact fields (`customerName`, `customerPhone`, ..., `status: 'new'`, `createdAt: serverTimestamp()`).
+   - Compatibility: 100% COMPATIBLE with candidate `leads` rule.
+   - Note: `lead-engine.js:531` attempts anonymous `listings/{id}.update({ callbackRequests: increment(1) })`, which is already denied by `firestore.rules` and safely caught by `.catch()`.
+3. `events/submit/index.html` (lines 435-458):
+   - Writes 19 exact fields with `status: 'pending'`, `isFeatured: false`.
+   - Compatibility: 100% COMPATIBLE with candidate `events` rule.
+4. `assets/js/request-service.js` (lines 477-493) & `assets/js/business-dashboard.js` (lines 491-498):
+   - Writes 21 exact fields on `create`; updates `status`, `providerResponses.<profileId>`, `updatedAt` on `update`.
+   - Compatibility: 100% COMPATIBLE with candidate `service_requests` rule.
+5. `assets/js/business-dashboard.js` (lines 575-629):
+   - Uses Cloudinary for dashboard profile image uploads (not Firebase Storage).
+   - Compatibility: Unaffected by `storage.rules.candidate`.
+6. `assets/js/admin.js` (lines 1601-1664) & `assets/js/listing.js` (lines 673-767):
+   - `admin.js` uploads to `logos/`, `covers/`, `gallery/` as signed-in admin -> 100% COMPATIBLE with `storage.rules.candidate`.
+   - **COMPATIBILITY BLOCKER**: `assets/js/listing.js` (`list-your-business/`) uploads to `logos/`, `covers/`, `gallery/` without requiring prior Firebase Auth sign-in. With `storage.rules.candidate` removing unauthenticated uploads, `list-your-business/` image uploads will fail for anonymous visitors unless `list-your-business/` requires verified sign-in first (matching `listings` `create`!) or uses Cloudinary.
+7. Legacy `ownerEmail` vs `email` on existing `listings` docs:
+   - Any older Firestore `listings` doc that has `email` populated but `ownerEmail` missing/empty will no longer match `isVerifiedProfileOwner` until `ownerEmail` is backfilled by admin.
+
+--------------------------------------------------------------------------------
+4. ROLE-BASED SECURITY TEST MATRIX (PREPARED FOR EMULATOR EXECUTION)
+--------------------------------------------------------------------------------
+Identities:
+  [ANON] = Unauthenticated visitor
+  [CUST] = Authenticated customer (email_verified: true, non-owner)
+  [OWN-A] = Verified Business Owner A (owns listing_A, email_verified: true)
+  [OWN-B] = Verified Business Owner B (owns listing_B, email_verified: true)
+  [NON-ADM] = Authenticated non-admin (email_verified: true, not admin)
+  [ADMIN] = Administrator (servekerala.in@gmail.com, email_verified: true)
+
+Test Cases (NOT YET TESTED in Emulator - Java/Firebase CLI unavailable locally):
+1.  [OWN-A] read/update `listings/listing_B`                   -> DENY
+2.  [OWN-A] read `leads` / `analytics_events` for `listing_B` -> DENY
+3.  [OWN-A] read `verification_requests` of `OWN-B`           -> DENY
+4.  [NON-ADM] write `cms_settings`, `site_seo`, `page_generator_config` -> DENY
+5.  [NON-ADM] update/delete `events` created by another user  -> DENY
+6.  [OWN-A] create `listings` with `isVerified: true`         -> DENY
+7.  [OWN-A] create `verification_requests` with `ownerEmail: OWN-B` -> DENY
+8.  [ANON] create `analytics_events` with extra field `pii: "x"` -> DENY
+9.  [ANON] create `analytics_events` with valid 18 fields + `serverTimestamp` -> ALLOW
+10. [ANON] create `leads` with extra field `hack: true`       -> DENY
+11. [ANON] create `leads` with valid 15 fields                -> ALLOW
+12. [CUST] read `service_requests`                            -> DENY
+13. [OWN-A] read/update `service_requests` assigned to `OWN-B` only -> DENY
+14. [OWN-A] update `service_requests` (assigned to A & B) deleting B's key -> DENY
+15. [ANON] upload to Storage `logos/test.png`                 -> DENY
+16. [OWN-A] upload to Storage `business_profiles/OWN-B/a.webp` -> DENY
+17. [OWN-A] upload to Storage `business_profiles/OWN-A/a.webp` (<=5MB webp) -> ALLOW
+18. [ADMIN] approve `listings`, `verification_requests`, `events`, `service_requests` -> ALLOW
+
+--------------------------------------------------------------------------------
+5. EMULATOR SETUP REQUIREMENTS & EXACT TEST COMMANDS
+--------------------------------------------------------------------------------
+Required Local Prerequisites (not currently installed on this workstation):
+1. Java JDK 11+ (`winget install EclipseAdoptium.Temurin.17.JDK`)
+2. Firebase CLI (`npm install -g firebase-tools`)
+3. `@firebase/rules-unit-testing` (`npm install --save-dev @firebase/rules-unit-testing`)
+
+Exact Commands to Run Candidate Rules Tests (once prerequisites are installed):
+  firebase emulators:exec --only firestore,storage "node scripts/test-security-rules-candidate.js"
+
+--------------------------------------------------------------------------------
+6. REMAINING RISKS & DEPLOYMENT BLOCKERS
+--------------------------------------------------------------------------------
+1. [BLOCKER - NOT YET TESTED]: Candidate rules have NOT been executed against
+   Firebase Emulator Suite because `firebase` CLI and `java` are not installed.
+2. [BLOCKER - APP COMPATIBILITY]: `list-your-business/` (`assets/js/listing.js`)
+   uploads images to `logos/`, `covers/`, `gallery/` without Firebase Auth.
+   Deploying `storage.rules.candidate` before updating `list-your-business/`
+   to require verified sign-in (or Cloudinary) will break public listing image uploads.
+3. [DATA CHECK NEEDED]: Verify no active `listings` documents rely on `email`
+   without `ownerEmail` before deploying the stricter `isVerifiedProfileOwner()`.
+4. [FIREBASE CONFIG]: Enable Firebase App Check on `servekerala2026` to protect
+   public `analytics_events`, `leads`, and `service_requests` creates from
+   automated write-volume abuse.
+
+STOPPING HERE FOR FOUNDER REVIEW AND APPROVAL.
+================================================================================

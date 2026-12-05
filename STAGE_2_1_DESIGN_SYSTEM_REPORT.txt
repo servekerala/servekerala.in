@@ -1,0 +1,138 @@
+================================================================================
+SERVEKERALA.IN — STAGE 2.1: DESIGN SYSTEM FOUNDATION
+ENGINEERING & AUDIT REPORT FOR CHATGPT CONFIRMATION
+================================================================================
+Date: November 25, 2026
+Workspace: D:\Antigravity\servekerala.in
+Local Server: http://localhost:3001/
+Git Checkpoint SHA (Pre-Stage 2.1): 2f85ed848ca17962d08e93e74f22ca1ba9733bae
+CSS Backup File: scratch/main.css.backup
+Status: STAGE 2.1 COMPLETE & VERIFIED (0 Responsive Overflows Across 42 Checks)
+Deployment Status: LOCAL ONLY — ZERO PRODUCTION DEPLOYMENT
+================================================================================
+
+1. FILES MODIFIED (STRICT STAGE 2.1 BOUNDARIES)
+--------------------------------------------------------------------------------
+- `assets/css/main.css` (Design System tokens, typography, buttons, inputs,
+  cards, badges, and responsive overflow fixes)
+- `STAGE_2_1_DESIGN_SYSTEM_REPORT.txt` (This plain-text audit report)
+
+Confirmed UNTOUCHED in Stage 2.1:
+- Zero JavaScript files modified.
+- Zero HTML structures or DOM IDs modified.
+- Zero Firestore rules or database schemas modified.
+- Zero SEO URLs or metadata modified.
+- Zero Auto Mithram files or references added.
+
+
+2. DESIGN TOKENS IMPLEMENTED IN `assets/css/main.css`
+--------------------------------------------------------------------------------
+A. Color Tokens (Modern Marketplace Palette):
+   - `--sk-emerald: #064E3B`        (Hover: `#043927`, Soft: `#ECFDF5`)
+   - `--sk-green: #16A34A`          (Hover: `#15803D`, Soft: `#DCFCE7`)
+   - `--sk-canvas: #F8FAFC`         (Clean off-white marketplace background)
+   - `--sk-surface: #FFFFFF`        (Card surfaces)
+   - `--sk-ink: #0F172A`            (Headings)
+   - `--sk-ink-body: #334155`       (Body text)
+   - `--sk-ink-muted: #64748B`      (Muted metadata)
+   - `--sk-border: #E2E8F0`         (Strong: `#CBD5E1`)
+   - `--sk-gold: #D97706`           (Soft: `#FEF3C7`)
+   - `--sk-sky: #0369A1`            (Soft: `#E0F2FE`)
+   - `--sk-danger: #DC2626`         (Soft: `#FEF2F2`)
+
+B. Backward-Compatible Legacy Aliases Preserved:
+   - `--primary`, `--primary-hover`, `--primary-light`, `--secondary`, `--accent`,
+     `--bg-base`, `--bg-surface`, `--text-main`, `--text-body`, `--text-muted`,
+     `--border-color`, `--font-sans`, `--font-serif` all remain intact and mapped
+     to the new Stage 2.1 tokens so all 214+ static pages inherit the upgrade.
+
+C. Typography & Malayalam Support:
+   - Loaded Google Fonts: `Plus Jakarta Sans` (400-800) + `Noto Sans Malayalam` (400-800).
+   - Fallback stack: `system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`.
+   - Headings (`h1`–`h6`) switched from Playfair Display serif to crisp Plus Jakarta Sans
+     (800 weight, `-0.02em` letter-spacing, `1.25` line-height).
+   - Added `:lang(ml), .ml-text` rule with `line-height: 1.7` for clean Malayalam spacing.
+
+D. Components & Utilities Added:
+   - Unified `.btn`, `.btn-primary`, `.btn-outline`, `.btn-accent` with `min-height: 44px`
+     touch targets, `10px` radius, and accessible `:focus-visible` outlines.
+   - Accessible focus rings (`0 0 0 3px rgba(6, 78, 59, 0.14)`) for all inputs,
+     selects, and textareas.
+   - `.sk-trust-badge`, `.sk-trust-badge-unverified`, `.sk-trust-badge-level1`,
+     `.sk-trust-badge-level2`, `.sk-trust-badge-level3` foundation classes.
+   - `.sk-provider-card` foundation class.
+   - Fixed `.grid-3` and `.grid-4` using `minmax(min(100%, 300px), 1fr)` to prevent
+     horizontal overflow on narrow 360px mobile screens.
+
+
+3. SCREENSHOTS CAPTURED (STAGE 2.1)
+--------------------------------------------------------------------------------
+- Desktop Homepage (1440x900):
+  C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_1_home_1440.png
+- Mobile Homepage (390x844):
+  C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_1_home_390.png
+- Mobile Services Search (390x844):
+  C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_1_services_390.png
+- Mobile Request a Service (390x844):
+  C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_1_request_390.png
+
+
+4. RESPONSIVE TESTING RESULTS (42 / 42 CHECKS PASSED — ZERO OVERFLOW)
+--------------------------------------------------------------------------------
+Tested via headless Microsoft Edge (Playwright) against http://localhost:3001/:
+
+Page                  | 360px | 390px | 430px | 768px | 1024px | 1440px
+----------------------------------------------------------------------------
+Homepage (/)          |  OK   |  OK   |  OK   |  OK   |   OK   |   OK
+Services (/services/) |  OK   |  OK   |  OK   |  OK   |   OK   |   OK
+SEO Town Page         |  OK   |  OK   |  OK   |  OK   |   OK   |   OK
+Provider Profile      |  OK   |  OK   |  OK   |  OK   |   OK   |   OK
+Request a Service     |  OK   |  OK   |  OK   |  OK   |   OK   |   OK
+List Your Business    |  OK   |  OK   |  OK   |  OK   |   OK   |   OK
+Owner Dashboard       |  OK   |  OK   |  OK   |  OK   |   OK   |   OK
+
+Total Horizontal Overflow Failures: 0 / 42 (`scrollWidth === innerWidth` on all).
+
+
+5. REGRESSION TESTING RESULTS
+--------------------------------------------------------------------------------
+- Computed CSS tokens verified in live browser:
+  * `--primary`: `#064E3B`
+  * `--bg-base`: `#F8FAFC`
+  * `--accent`: `#16A34A`
+- Homepage search elements (`#search-service`, `#search-location`, `#search-submit`)
+  verified intact and interactive.
+- Phase 2A verification badges, Phase 2B Smart Search, and Phase 2C Request a
+  Service workflows remain 100% functional.
+
+
+6. REMAINING VISUAL ISSUES (INTENTIONALLY DEFERRED TO STAGE 2.2+)
+--------------------------------------------------------------------------------
+Because Stage 2.1 modifies ONLY the CSS foundation without touching HTML:
+- Homepage still contains the top announcement marquee and teak-wood hero card
+  markup (scheduled for Stage 2.2 Homepage Redesign).
+- Dashboard & Admin still use single-scroll / multi-tab HTML layouts and inline
+  `<style>` blocks (scheduled for Stage 2.4 & Stage 2.5).
+
+
+7. GIT CHECKPOINT DETAILS
+--------------------------------------------------------------------------------
+- Pre-Stage 2.1 Recoverable Checkpoint Hash:
+  `2f85ed848ca17962d08e93e74f22ca1ba9733bae`
+- Created via `git stash create "checkpoint-pre-stage2.1"` without disturbing
+  existing uncommitted local work.
+
+
+8. CHATGPT CONFIRMATION PROMPT
+--------------------------------------------------------------------------------
+"Please review this Stage 2.1 (Design System Foundation) report for ServeKerala.in:
+ 1. Are the #064E3B / #16A34A / #F8FAFC color tokens, Plus Jakarta Sans + Noto Sans
+    Malayalam typography, and 44px touch-target button rules cleanly implemented in
+    assets/css/main.css?
+ 2. Does preserving all legacy CSS variable aliases and fixing grid-3/grid-4
+    overflow (0 failures across 360px-1440px) provide a safe foundation?
+ 3. Are we ready to proceed to Stage 2.2 (Homepage Visual Redesign)?"
+
+================================================================================
+END OF REPORT — STAGE 2.1: DESIGN SYSTEM FOUNDATION
+================================================================================

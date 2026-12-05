@@ -1,0 +1,268 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // STAGE 2.6.2 CANDIDATE FIRESTORE RULES (PREPARATION ONLY - NOT DEPLOYED)
+    // Project: servekerala2026
+    // =========================================================================
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'servekerala.in@gmail.com';
+    }
+
+    function isVerifiedOwner(email) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && email is string
+        && email == request.auth.token.email;
+    }
+
+    // Authoritative owner identity check: ONLY 'ownerEmail' grants ownership.
+    // Public contact 'email' on a listing MUST NOT grant write/admin rights.
+    function isVerifiedProfileOwner(profile) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && profile.get('ownerEmail', '') is string
+        && profile.get('ownerEmail', '') != ''
+        && profile.get('ownerEmail', '') == request.auth.token.email;
+    }
+
+    function ownsBusiness(id, collection) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && id is string
+        && id != ''
+        && ((collection == 'listings'
+             && exists(/databases/$(database)/documents/listings/$(id))
+             && isVerifiedProfileOwner(get(/databases/$(database)/documents/listings/$(id)).data))
+          || (collection == 'business_pages'
+             && exists(/databases/$(database)/documents/business_pages/$(id))
+             && isVerifiedProfileOwner(get(/databases/$(database)/documents/business_pages/$(id)).data))
+          || (collection == ''
+             && ((exists(/databases/$(database)/documents/listings/$(id))
+                  && isVerifiedProfileOwner(get(/databases/$(database)/documents/listings/$(id)).data))
+               || (exists(/databases/$(database)/documents/business_pages/$(id))
+                  && isVerifiedProfileOwner(get(/databases/$(database)/documents/business_pages/$(id)).data)))));
+    }
+
+    function ownerProfileFieldsOnly() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'name', 'shortDescription', 'description', 'servicesOffered', 'serviceIds', 'towns',
+        'phone', 'whatsapp', 'website', 'address', 'whyChooseUs',
+        'seoTitle', 'seoDescription', 'logo', 'coverImage', 'updatedAt'
+      ])
+      && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['serviceIds'])
+        || (request.resource.data.serviceIds is list
+          && request.resource.data.serviceIds.size() <= (resource.data.get('listingTier', 'regular') == 'premium' ? 100 : 10)));
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !data.keys().hasAny([field])
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isReqString(data, field, minLen, maxLen) {
+      return data.keys().hasAny([field])
+        && data[field] is string
+        && data[field].size() >= minLen
+        && data[field].size() <= maxLen;
+    }
+
+    // 1. Directory Listings
+    // Fix [MEDIUM-1]: Prevent owners from pre-populating trust/tier fields on create.
+    match /listings/{document} {
+      allow read: if true;
+      allow create: if isAdmin()
+        || (isVerifiedOwner(request.resource.data.get('ownerEmail', ''))
+          && request.resource.data.get('status', '') == 'pending'
+          && request.resource.data.get('isVerified', false) == false
+          && request.resource.data.get('verificationStatus', 'unverified') == 'unverified'
+          && request.resource.data.get('verificationTier', 'none') == 'none'
+          && request.resource.data.get('listingTier', 'regular') == 'regular'
+          && isReqString(request.resource.data, 'name', 2, 160));
+      allow update: if isAdmin() || (isVerifiedProfileOwner(resource.data) && ownerProfileFieldsOnly());
+      allow delete: if isAdmin();
+    }
+
+    // 2. Customer Leads / Quote Requests
+    // Fix [HIGH-3]: Enforce exact payload allowlist, types, lengths, and initial status.
+    match /leads/{document} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'customerName', 'customerPhone', 'customerLocation', 'serviceNeeded',
+          'urgency', 'notes', 'businessId', 'businessCollection', 'businessName',
+          'businessCategory', 'businessDistrict', 'businessTown', 'sourceUrl',
+          'status', 'createdAt'
+        ])
+        && request.resource.data.get('status', '') == 'new'
+        && isReqString(request.resource.data, 'customerName', 2, 120)
+        && isReqString(request.resource.data, 'customerPhone', 10, 20)
+        && isReqString(request.resource.data, 'businessId', 1, 128)
+        && isOptString(request.resource.data, 'customerLocation', 120)
+        && isOptString(request.resource.data, 'serviceNeeded', 160)
+        && isOptString(request.resource.data, 'urgency', 60)
+        && isOptString(request.resource.data, 'notes', 1000)
+        && isOptString(request.resource.data, 'businessCollection', 40)
+        && isOptString(request.resource.data, 'businessName', 160)
+        && isOptString(request.resource.data, 'businessCategory', 100)
+        && isOptString(request.resource.data, 'businessDistrict', 80)
+        && isOptString(request.resource.data, 'businessTown', 80)
+        && isOptString(request.resource.data, 'sourceUrl', 500);
+      allow read: if isAdmin() || ownsBusiness(resource.data.businessId, resource.data.get('businessCollection', ''));
+      allow update, delete: if isAdmin();
+    }
+
+    // 2b. Verification Requests & Private Identity Evidence (Private: Owner & Admin only)
+    // Fix [HIGH-4]: Enforce ownerEmail == token.email and status == 'pending' on create;
+    // require email_verified == true on owner read.
+    match /verification_requests/{document} {
+      allow create: if isVerifiedOwner(request.resource.data.get('ownerEmail', ''))
+        && request.resource.data.get('status', '') == 'pending';
+      allow read: if isAdmin() || isVerifiedOwner(resource.data.get('ownerEmail', ''));
+      allow update, delete: if isAdmin();
+    }
+
+    // 2c. Service Requests (Phase 2C: Customer Request a Service)
+    // Fix [MEDIUM-3]: Enforce key allowlist + max lengths on create; prevent deleting
+    // other providers' responses or adding non-assigned provider keys on update.
+    match /service_requests/{requestId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'referenceId', 'category', 'description', 'district', 'town',
+          'customerName', 'customerPhone', 'customerWhatsapp', 'preferredTiming',
+          'consentGiven', 'status', 'matchedProviderIds', 'assignedProviderIds',
+          'assignedOwnerEmails', 'providerResponses', 'adminNotes',
+          'isDuplicate', 'duplicateFingerprint', 'expiresAt', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.get('consentGiven', false) == true
+        && request.resource.data.get('status', '') == 'new'
+        && request.resource.data.get('assignedProviderIds', []).size() == 0
+        && request.resource.data.get('assignedOwnerEmails', []).size() == 0
+        && request.resource.data.get('providerResponses', {}).size() == 0
+        && isReqString(request.resource.data, 'customerName', 2, 120)
+        && isReqString(request.resource.data, 'customerPhone', 10, 20)
+        && isReqString(request.resource.data, 'category', 2, 80)
+        && isReqString(request.resource.data, 'district', 2, 80)
+        && isReqString(request.resource.data, 'town', 2, 80)
+        && isOptString(request.resource.data, 'description', 1500)
+        && isOptString(request.resource.data, 'customerWhatsapp', 20)
+        && isOptString(request.resource.data, 'preferredTiming', 80)
+        && isOptString(request.resource.data, 'referenceId', 40)
+        && isOptString(request.resource.data, 'duplicateFingerprint', 200);
+
+      allow read: if isAdmin()
+        || (request.auth != null
+            && request.auth.token.email_verified == true
+            && request.auth.token.email in resource.data.get('assignedOwnerEmails', []));
+
+      allow update: if isAdmin()
+        || (request.auth != null
+            && request.auth.token.email_verified == true
+            && request.auth.token.email in resource.data.get('assignedOwnerEmails', [])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'providerResponses', 'updatedAt'])
+            && request.resource.data.get('status', '') in ['new', 'assigned', 'contacted', 'completed', 'closed', 'unavailable']
+            && request.resource.data.get('providerResponses', {}).keys().hasAll(resource.data.get('providerResponses', {}).keys())
+            && request.resource.data.get('providerResponses', {}).diff(resource.data.get('providerResponses', {})).affectedKeys().size() <= 1
+            && request.resource.data.get('providerResponses', {}).diff(resource.data.get('providerResponses', {})).affectedKeys().hasOnly(resource.data.get('assignedProviderIds', [])));
+
+      allow delete: if isAdmin();
+    }
+
+    // 3. Events Publishing Engine
+    // Fix [HIGH-2]: Public create limited to 'pending' + validated fields;
+    // update & delete restricted strictly to isAdmin().
+    match /events/{document} {
+      allow read: if true;
+      allow create: if isAdmin()
+        || (request.resource.data.keys().hasOnly([
+              'title', 'slug', 'category', 'categoryLabel', 'district', 'town',
+              'venue', 'startDate', 'endDate', 'time', 'entryType', 'posterUrl',
+              'description', 'organizer', 'contactPhone', 'contactWhatsApp',
+              'status', 'isFeatured', 'createdAt'
+            ])
+            && request.resource.data.get('status', '') == 'pending'
+            && request.resource.data.get('isFeatured', false) == false
+            && isReqString(request.resource.data, 'title', 3, 180)
+            && isReqString(request.resource.data, 'district', 2, 80)
+            && isReqString(request.resource.data, 'town', 2, 80)
+            && isOptString(request.resource.data, 'description', 3000)
+            && isOptString(request.resource.data, 'posterUrl', 500));
+      allow update, delete: if isAdmin();
+    }
+
+    // 4. Business Pages & Landing Pages
+    match /business_pages/{document} {
+      allow read: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (isVerifiedProfileOwner(resource.data) && ownerProfileFieldsOnly());
+      allow delete: if isAdmin();
+    }
+
+    // 5. CMS & Platform Configuration
+    // Fix [HIGH-1]: Restrict writes strictly to isAdmin().
+    match /cms_settings/{document} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /site_seo/{document} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /page_generator_config/{document} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 6. Interaction / Analytics Logs
+    // Fix [HIGH-3]: Validate exact 18 keys, allowed event_name values, string lengths, and timestamp.
+    match /analytics_events/{document} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'event_name', 'visitor_id', 'business_id', 'business_collection',
+          'business_name', 'category', 'district', 'town', 'page_path',
+          'page_title', 'button_location', 'timestamp', 'source', 'medium',
+          'campaign', 'term', 'referrer', 'device'
+        ])
+        && request.resource.data.get('event_name', '') in [
+          'page_view', 'whatsapp_click', 'phone_click', 'website_click',
+          'callback_request', 'business_profile_view', 'business_listing_submit',
+          'form_lead'
+        ]
+        && request.resource.data.timestamp == request.time
+        && isReqString(request.resource.data, 'visitor_id', 4, 80)
+        && isOptString(request.resource.data, 'business_id', 128)
+        && isOptString(request.resource.data, 'business_collection', 40)
+        && isOptString(request.resource.data, 'business_name', 160)
+        && isOptString(request.resource.data, 'category', 80)
+        && isOptString(request.resource.data, 'district', 80)
+        && isOptString(request.resource.data, 'town', 80)
+        && isOptString(request.resource.data, 'page_path', 300)
+        && isOptString(request.resource.data, 'page_title', 200)
+        && isOptString(request.resource.data, 'button_location', 80)
+        && isOptString(request.resource.data, 'source', 120)
+        && isOptString(request.resource.data, 'medium', 80)
+        && isOptString(request.resource.data, 'campaign', 120)
+        && isOptString(request.resource.data, 'term', 120)
+        && isOptString(request.resource.data, 'referrer', 500)
+        && request.resource.data.get('device', '') in ['Mobile', 'Desktop'];
+      allow read: if isAdmin() || ownsBusiness(resource.data.business_id, resource.data.get('business_collection', ''));
+      allow update, delete: if isAdmin();
+    }
+
+    // 7. Semrush-style Position Tracker & Competitor Rankings
+    match /seo_tracker_runs/{document} {
+      allow read, write: if isAdmin();
+    }
+
+    match /seo_tracker_keywords/{document} {
+      allow read, write: if isAdmin();
+    }
+
+    match /seo_tracker_settings/{document} {
+      allow read, write: if isAdmin();
+    }
+
+  }
+}

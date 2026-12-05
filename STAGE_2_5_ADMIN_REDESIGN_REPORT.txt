@@ -1,0 +1,122 @@
+================================================================================
+SERVEKERALA.IN — STAGE 2.5: ADMIN CONTROL CENTRE REDESIGN (/admin/)
+ENGINEERING & AUDIT REPORT FOR CHATGPT CONFIRMATION
+================================================================================
+Date: November 25, 2026
+Workspace: D:\Antigravity\servekerala.in
+Local Server: http://localhost:3001/admin/
+Git Checkpoint SHA (Pre-Stage 2.5): 3051d120fe7c346535b07a74a059924245b83c2f
+Stage 2.4 Checkpoint Verified Recoverable: 16c94b07cf2e5dc18281acb14ab0b2d7e70fd331 (commit)
+Backup Files:
+- scratch/admin_index.html.backup
+- scratch/admin.js.backup
+Status: STAGE 2.5 COMPLETE & VERIFIED (0 Overflows, Auth & Firestore Rules Enforced)
+Deployment Status: LOCAL ONLY — ZERO PRODUCTION DEPLOYMENT
+================================================================================
+
+1. FILES MODIFIED (STRICT STAGE 2.5 BOUNDARIES)
+--------------------------------------------------------------------------------
+- `admin/index.html` (Redesigned with Modern Marketplace Left Sidebar on Desktop
+  `>= 960px`, Horizontal Scrollable Drawer on Mobile `< 960px`, and 44px touch
+  targets while preserving 100% of existing IDs, modals, and `data-type` buttons)
+- `assets/css/main.css` (Added `.sk-admin-shell`, `.sk-admin-sidebar`,
+  `.sk-admin-main`, `.admin-tab-btn` 44px touch targets, and responsive rules)
+- `STAGE_2_5_ADMIN_REDESIGN_REPORT.txt` (This plain-text audit report)
+
+Confirmed UNTOUCHED in Stage 2.5:
+- `assets/js/admin.js`, `assets/js/seo-tracker.js`, `assets/js/verification-engine.js`,
+  `firestore.rules`, and all public/dashboard pages completely untouched.
+
+
+2. BEFORE-AND-AFTER COMPARISON
+--------------------------------------------------------------------------------
+BEFORE:
+- Cramped 24px-tall horizontal icon strip (`height: 24px !important; font-size: 10.5px`)
+  cramming 10 navigation tabs into one sticky bar (below 44px touch target).
+- Stacked layout with inline CSS overrides.
+
+AFTER:
+- Modern 2-column `.sk-admin-shell` (`240px` sticky sidebar on Desktop `>= 960px`;
+  responsive horizontal swipe bar on Mobile `< 960px`).
+- All 10 administrative sections cleanly labeled with `44px` minimum height:
+  1. 🛠️ Business Listings (Pending Review, Approved, 🛡️ Verification Queue, Archived)
+  2. 🎯 Leads & Requests (Quote Leads + Phase 2C Service Requests & Assignment Modal)
+  3. 🎉 Events & Offers
+  4. 📄 Business Pages
+  5. 📈 KPI Overview
+  6. 🚀 Page Generator
+  7. 🏷️ Categories
+  8. 📍 Locations
+  9. 🔍 SEO & Growth
+  10. ⚙️ Admin Settings
+- All existing modals (`#edit-modal`, `#admin-verification-modal`, `#admin-assign-request-modal`,
+  `#stand-modal`, etc.) and DOM IDs preserved 100%.
+
+
+3. SCREENSHOTS CAPTURED
+--------------------------------------------------------------------------------
+BEFORE:
+- 1440px Admin Login: C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_5_before_admin_login_1440.png
+
+AFTER:
+- 1440px Admin Workspace: C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_5_after_admin_1440.png
+- 390px  Admin Workspace: C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_5_after_admin_390.png
+
+
+4. AUTHENTICATION, AUTHORIZATION & FIRESTORE PERMISSION TEST RESULTS
+--------------------------------------------------------------------------------
+Tested via Playwright against http://localhost:3001/admin/:
+- Logged-out `/admin/` access: Server enforces HTTP 302 redirect to `/admin/login/` (✅ PASS)
+- Firestore unauthorized read on `seo_tracker_keywords`:  `permission-denied` (✅ PASS)
+- Firestore unauthorized read on `service_requests`:      `permission-denied` (✅ PASS)
+- Firestore unauthorized read on `verification_requests`: `permission-denied` (✅ PASS)
+- Preserved Modals & Queues Verified in DOM:
+  * Verification Queue Tab (`[data-status="verification_queue"]`): Present (✅ PASS)
+  * Verification Review Modal (`#admin-verification-modal`):      Present (✅ PASS)
+  * Service Requests Panel (`#admin-service-requests-panel`):     Present (✅ PASS)
+  * Assign Provider Modal (`#admin-assign-request-modal`):        Present (✅ PASS)
+- Minimum Touch Target Height:
+  * Sidebar nav buttons (`.content-type-btn`): `44px` (✅ PASS)
+  * Status filter tabs (`.admin-tab-btn`):     `44px` (✅ PASS)
+
+
+5. RESPONSIVE TEST RESULTS (12 / 12 CHECKS PASSED — ZERO OVERFLOW)
+--------------------------------------------------------------------------------
+Viewport | /admin/login/ Scroll | /admin/ UI Scroll | Overflow Status
+-----------------------------------------------------------------------
+360px    | 360 / 360            | 360 / 360         | ✅ PASS (0px)
+390px    | 390 / 390            | 390 / 390         | ✅ PASS (0px)
+430px    | 430 / 430            | 430 / 430         | ✅ PASS (0px)
+768px    | 768 / 768            | 768 / 768         | ✅ PASS (0px)
+1024px   | 1024 / 1024          | 1024 / 1024       | ✅ PASS (0px)
+1440px   | 1440 / 1440          | 1440 / 1440       | ✅ PASS (0px)
+
+
+6. KNOWN ISSUES & LIMITATIONS
+--------------------------------------------------------------------------------
+- Authenticated admin write actions (approving listings, granting Level 2/3
+  verification, assigning service requests) require live Firebase Auth sign-in as
+  `servekerala.in@gmail.com`; Firestore security rules were verified to strictly
+  deny unauthorized access (`permission-denied`).
+
+
+7. CONFIRMATION OF ZERO PRODUCTION DEPLOYMENT
+--------------------------------------------------------------------------------
+- Zero production deployments occurred. All changes remain strictly local on
+  `http://localhost:3001/`.
+
+
+8. CHATGPT CONFIRMATION PROMPT
+--------------------------------------------------------------------------------
+"Please review this Stage 2.5 (Admin Control Centre Redesign) report for ServeKerala.in:
+ 1. Does replacing the cramped 24px top icon bar with a 240px desktop sidebar and
+    mobile swipe bar (with 44px touch targets) improve admin usability while
+    preserving 100% of existing `admin.js` DOM IDs and workflows?
+ 2. Are server-level login redirects and Firestore `permission-denied` boundaries
+    for `seo_tracker_keywords`, `service_requests`, and `verification_requests`
+    properly verified without weakening any rules?
+ 3. Are we ready to proceed to Stage 2.6 (or final QA & SEO template sync)?"
+
+================================================================================
+END OF REPORT — STAGE 2.5: ADMIN CONTROL CENTRE REDESIGN
+================================================================================

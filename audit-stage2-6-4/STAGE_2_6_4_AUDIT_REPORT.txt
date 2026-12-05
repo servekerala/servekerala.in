@@ -1,0 +1,191 @@
+================================================================================
+SERVEKERALA.IN - STAGE 2.6.4
+PRE-DEPLOYMENT COMPATIBILITY & DATA AUDIT REPORT
+================================================================================
+Date: 2026-11-25
+Workspace: D:\Antigravity\servekerala.in
+Firebase Project: servekerala2026
+Status: AUDIT ONLY (Zero code, rules, config, package.json, or DB changes)
+
+--------------------------------------------------------------------------------
+1. LISTING IMAGE UPLOAD COMPATIBILITY (list-your-business & storage.rules.candidate)
+--------------------------------------------------------------------------------
+A. Existing Implementation Findings:
+   - `list-your-business/index.html` loads `firebase-app-compat.js`,
+     `firebase-auth-compat.js`, `firebase-firestore-compat.js`, and
+     `firebase-storage-compat.js`.
+   - `assets/js/listing.js` (lines 110-122) ALREADY enforces an authenticated,
+     email-verified owner gate (`canApply = Boolean(user && user.emailVerified)`)
+     that hides `applicationLayout` until the user signs in and verifies email.
+   - `assets/js/listing.js` (lines 673-767) uploads `bcover`/`blogo`/`bgallery`
+     images to Firebase Storage paths `logos/`, `covers/`, `gallery/` with a
+     1 MB client-side size limit.
+   - `assets/js/business-dashboard.js` (lines 593-629) uploads dashboard edits
+     to Cloudinary via `/api/cloudinary-signature.js` (requires existing
+     `listings` or `business_pages` doc matching verified `idToken` email).
+   - `assets/js/admin.js` (lines 1601-1664) uploads to `logos/`, `covers/`,
+     `gallery/` as signed-in admin (`servekerala.in@gmail.com`).
+
+B. Compatibility with `audit-stage2-6-3/storage.rules.candidate`:
+   - COMPATIBLE AS-IS. `storage.rules.candidate` permits `logos/`, `covers/`,
+     and `gallery/` writes for `isAdmin() || (request.auth != null &&
+     request.auth.token.email_verified == true)` up to 5 MB (`image/jpeg|png|webp`).
+     Because `listing.js:112-121` already blocks unauthenticated/unverified
+     users from accessing the form, `/list-your-business/` uploads will succeed
+     under `storage.rules.candidate`.
+
+C. Option A vs. Option B Comparison:
+   - Option A (Require verified business-owner sign-in before upload):
+     * Already implemented in `listing.js:110-122` and required by `firestore.rules`
+       `listings` `create` (`isVerifiedOwner(ownerEmail)`).
+     * Zero disruption, zero new secrets/APIs required.
+   - Option B (Use Cloudinary for `/list-your-business/` uploads):
+     * `api/cloudinary-signature.js` (lines 40-49) currently requires an
+       existing Firestore `listings`/`business_pages` document before issuing a
+       signature, so it cannot sign uploads for a brand-new listing before
+       submission without modifying `api/cloudinary-signature.js`.
+   - Recommendation: Keep **Option A** (already active). As a future hardening
+     polish (non-blocking), migrate `listing.js` upload paths from shared
+     `logos/`, `covers/`, `gallery/` to owner-scoped `business_profiles/${user.email}/...`.
+
+--------------------------------------------------------------------------------
+2. LEGACY LISTINGS DATA AUDIT (READ-ONLY METHOD - AWAITING APPROVAL)
+--------------------------------------------------------------------------------
+- Production Access Status: NOT EXECUTED (per Stage 2.6.4 rule: "Do not access
+  production until the founder separately approves the read-only audit method
+  and credentials").
+- Proposed Read-Only Audit Method (for Founder Approval):
+  * Execute a read-only Node.js script using Firebase Admin SDK (service account
+    or read-only Google OAuth token in memory, zero writes) against
+    `servekerala2026` `listings` and `business_pages` collections.
+  * Output ONLY aggregated counts and masked identifiers (e.g., `docId: bJQ...vYA`,
+    `ownerEmail: ma***@gmail.com`, `hasEmail: true/false`), never full PII:
+    1. Total existing `listings` (and `business_pages`) documents
+    2. Count with valid non-empty `ownerEmail`
+    3. Count missing `ownerEmail` (or empty string `""`)
+    4. Count with malformed `ownerEmail` (no `@` or whitespace)
+    5. Count of `ownerEmail` values shared across multiple documents
+    6. Count of legacy docs having `email` populated while `ownerEmail` is empty
+       (critical because `firestore.rules.candidate` removes the `email` fallback
+       in `isVerifiedProfileOwner()`).
+
+--------------------------------------------------------------------------------
+3. PUBLIC DATA PRIVACY (`ownerEmail` EXPOSURE & MIGRATION STRATEGY)
+--------------------------------------------------------------------------------
+A. Current Usage Mapped Across Codebase:
+   - Public listing reads (`allow read: if true;` on `listings` and `business_pages`)
+     expose `ownerEmail` if stored on the public document.
+   - Files reading/writing `ownerEmail`:
+     * `assets/js/business-dashboard.js:236-237` (queries `listings` &
+       `business_pages` where `ownerEmail == user.email.toLowerCase()`)
+     * `assets/js/listing.js:1230` (writes `ownerEmail` on new listing submit)
+     * `assets/js/admin.js:1190,1223,1714,1863,5085` (admin edit & service
+       request matching)
+     * `assets/js/request-service.js:269` (reads `item.ownerEmail || item.email`
+       client-side; note: Stage 2C `service_requests` create sends empty
+       `assignedOwnerEmails: []`)
+     * `api/cloudinary-signature.js:45-47` (checks `email` & `ownerEmail`)
+     * `assets/js/owner-public-profile-sync.js:4,61` (queries by `email`)
+
+B. Recommended Migration Strategy (Phased, Zero-Downtime):
+   - Phase 1 (Pre-Launch): Keep `ownerEmail` on `listings` temporarily while
+     running the legacy data audit and backfilling any missing `ownerEmail`
+     values so `business-dashboard.js` and `isVerifiedProfileOwner()` work
+     for 100% of owners.
+   - Phase 2 (Post-Launch Privacy Hardening): Introduce a private subcollection
+     `listings/{id}/private/owner` (or `owner_access/{id}` readable only by
+     `isAdmin()` or `resource.data.ownerEmail == request.auth.token.email` and
+     `ownerUid == request.auth.uid`), update `business-dashboard.js`,
+     `listing.js`, `admin.js`, and `api/cloudinary-signature.js` to read/write
+     `ownerEmail` from the private doc, then strip `ownerEmail` from public
+     `listings` documents.
+   - Compatibility Risk if Done Too Early: Stripping `ownerEmail` from `listings`
+     before updating `business-dashboard.js:236` and `firestore.rules`
+     `isVerifiedProfileOwner()` / `ownsBusiness()` would immediately lock all
+     business owners out of `/dashboard/`.
+
+--------------------------------------------------------------------------------
+4. SERVICE REQUEST ISOLATION (`service_requests.providerResponses`)
+--------------------------------------------------------------------------------
+A. Current Structure & Operations:
+   - `assets/js/request-service.js:484` initializes `providerResponses: {}`.
+   - `assets/js/admin.js:5137` assigns `assignedProviderIds` and `assignedOwnerEmails`.
+   - `assets/js/business-dashboard.js:491-498` updates:
+     `{ status: newStatus, ['providerResponses.' + profile.id]: { status: newStatus, updatedAt }, updatedAt }`.
+   - Limitation in `firestore.rules.candidate`: Candidate rules prevent deleting
+     other providers' keys (`hasAll`) and limit writes to 1 key in
+     `assignedProviderIds`, but Firestore CEL cannot extract a dynamic map key
+     without `.toList()` to verify `ownsBusiness(changedKey)` when multiple
+     providers are assigned to the same request.
+
+B. Recommended Future Architecture (No Schema Change Now):
+   - Recommended Option 1 (Subcollection - Pure Firebase):
+     Move responses to `service_requests/{requestId}/responses/{providerId}`
+     with `allow read, write: if isAdmin() || ownsBusiness(providerId, '');`.
+     This gives 100% Firestore-enforced per-provider isolation without a backend.
+   - Option 2 (Backend-Mediated Endpoint):
+     Add `/api/provider/respond` (Vercel serverless function verifying Firebase
+     `idToken`, checking `assignedOwnerEmails`, and writing via Admin SDK).
+   - Also Note: `business-dashboard.js:492` currently overwrites top-level
+     `service_requests.status` when one provider changes status; moving to a
+     subcollection or backend endpoint avoids one provider changing the shared
+     request status for other assigned providers.
+
+--------------------------------------------------------------------------------
+5. APP CHECK & PUBLIC WRITE PROTECTION
+--------------------------------------------------------------------------------
+A. Current Anonymous Write Workflows:
+   1. `analytics_events` (`assets/js/activity-tracker.js:128`): Fires on every
+      public page view & click.
+   2. `leads` (`assets/js/lead-engine.js:525`): Fires on callback/quote modal submit.
+   3. `service_requests` (`assets/js/request-service.js:493`): Fires on
+      `/request-service/` submit.
+
+B. Recommended App Check Strategy (Low Friction for Real Visitors):
+   1. Provider: **reCAPTCHA v3** (invisible score-based, zero CAPTCHA puzzles
+      for legitimate Kerala mobile/desktop users) registered in Firebase App
+      Check for `servekerala2026`.
+   2. Client SDK Integration: Initialize `firebase.appCheck().activate(siteKey, true)`
+      (with `isTokenAutoRefreshEnabled: true`) on public pages loading Firebase.
+   3. Rollout Order (Monitor Before Enforce):
+      - Step 1: Enable App Check in **Monitor-only (unenforced)** mode for 7 days
+        in Firebase Console and inspect verified vs. unverified request metrics.
+      - Step 2: Confirm zero drop in legitimate `analytics_events`, `leads`, and
+        `service_requests` traffic (watch for in-app browsers like WhatsApp/FB).
+      - Step 3: Enforce App Check on Cloud Firestore (and Storage) once verified
+        traffic is >99% passing.
+   4. Fallback Note: In-app browsers (WhatsApp/Instagram WebViews) occasionally
+      delay reCAPTCHA v3 initialization; `activity-tracker.js` already wraps
+      Firestore writes in `.catch()` so page navigation and GTM `dataLayer`
+      never break if an analytics write is rejected.
+
+--------------------------------------------------------------------------------
+6. IMPLEMENTATION ORDER, TESTING PLAN, RISKS & ROLLBACK
+--------------------------------------------------------------------------------
+Recommended Implementation Order:
+1. Approve & run read-only legacy `listings` audit (counts/masked IDs only).
+2. Backfill any missing `ownerEmail` fields on legacy `listings` / `business_pages`.
+3. Activate `firestore.rules.candidate` and `storage.rules.candidate` on
+   `servekerala2026` (resolves `analytics_events` permission error and all
+   Stage 2.6.1 High/Medium rules findings; `/list-your-business/` is already
+   compatible via `listing.js:110-122`).
+4. Enable Firebase App Check (reCAPTCHA v3) in Monitor-only mode -> then Enforce.
+5. Schedule post-launch refactor (Stage 2.7):
+   - Private `owner` subcollection for `ownerEmail` privacy
+   - `service_requests/{id}/responses/{providerId}` subcollection for strict
+     per-provider isolation
+   - Migrate `listing.js` Storage paths to `business_profiles/{ownerEmail}/...`
+
+Testing Plan Before Each Step:
+- Run `audit-stage2-6-3/test-security-rules-candidate.js` (27/27) in emulator.
+- Test live `/list-your-business/` verified owner upload + submit.
+- Test live `/request-service/`, `/services/`, `/dashboard/`, `/admin/`.
+
+Rollback Strategy:
+- Keep previous active ruleset snapshot in Firebase Console Rules History for
+  1-click rollback.
+- If App Check enforcement blocks legitimate mobile WebViews, immediately
+  toggle App Check back to Unenforced in Firebase Console (zero code deploy).
+
+STOPPING HERE FOR FOUNDER APPROVAL.
+================================================================================

@@ -1,0 +1,118 @@
+================================================================================
+SERVEKERALA.IN — STAGE 2.2: HOMEPAGE VISUAL REDESIGN
+ENGINEERING & AUDIT REPORT FOR CHATGPT CONFIRMATION
+================================================================================
+Date: November 25, 2026
+Workspace: D:\Antigravity\servekerala.in
+Local Server: http://localhost:3001/
+Git Checkpoint SHA (Pre-Stage 2.2): 27bf4d8990e0981d473a3b45cf039dd8c6deafcb
+Stage 2.1 Checkpoint Verified Recoverable: 2f85ed848ca17962d08e93e74f22ca1ba9733bae (commit)
+HTML Backup File: scratch/index.html.backup
+Status: STAGE 2.2 COMPLETE & VERIFIED (0 Overflows, 100% Search & Tracking Pass)
+Deployment Status: LOCAL ONLY — ZERO PRODUCTION DEPLOYMENT
+================================================================================
+
+1. FILES MODIFIED (STRICT STAGE 2.2 BOUNDARIES)
+--------------------------------------------------------------------------------
+- `index.html` (Redesigned homepage using Modern Marketplace layout & tokens)
+- `assets/css/main.css` (Added Stage 2.2 `.sk-home-hero`, `.sk-cat-grid`,
+  `.sk-cat-card`, `.sk-steps-grid`, `.sk-request-banner` layout classes + fixed
+  mobile navigation drawer `z-index` overlap bug)
+- `STAGE_2_2_HOMEPAGE_REDESIGN_REPORT.txt` (This plain-text audit report)
+
+Confirmed UNTOUCHED in Stage 2.2:
+- Zero JavaScript logic files modified (`search.js`, `search-engine.js`,
+  `verification-engine.js`, `home-loader.js`, `activity-tracker.js` untouched).
+- Zero other pages redesigned (`services/`, `listing/`, `dashboard/`, `admin/` untouched).
+- Zero Firestore rules or database schemas modified.
+- Zero 214+ SEO URLs modified.
+- Zero Auto Mithram functionality or references added.
+
+
+2. BEFORE-AND-AFTER COMPARISON
+--------------------------------------------------------------------------------
+BEFORE (Legacy Directory Style):
+- Top scrolling announcement marquee (`banner-track`) above sticky header.
+- Split hero with heavy "Teak Wood & Brass Corner" showcase card (`card-inner-wood`).
+- Popular Services cards using curved gold SVG "arched roofs" (`arched-card-roof`).
+- Stray duplicate `</head><body class="home-page">` tag in HTML.
+- Missing "Request Service" link in primary top navigation.
+- Mobile nav drawer (`z-index: 999`) obscured by sticky header (`z-index: 1000`).
+
+AFTER (Modern Marketplace Design):
+- Clean sticky navigation bar (`Home`, `Services`, `Request Service`, `Events`,
+  `Contact`, `List Your Business`) + fixed mobile drawer (`z-index: 1002`).
+- Calm, search-focused centered Hero (`#ECFDF5` -> `#F8FAFC` gradient) with trust
+  eyebrow pill, English + Malayalam subtitle (`Noto Sans Malayalam`), Smart Search
+  2.0 bar (`#search-service`, `#search-location`, `#search-submit`), quick category
+  pills, and direct "Request a Free Service Quote" link.
+- 8 clean minimalist Popular Service Category cards (`.sk-cat-grid`, 4 cols
+  desktop / 2 cols mobile) with crisp icons and English + Malayalam titles.
+- Genuine Verified Local Providers section (`#featured-slider-track` populated
+  dynamically by `home-loader.js` — zero invented ratings or fake badges).
+- "How ServeKerala Works" 3-step explanation + Request a Service Promo Banner.
+- District Coverage & Popular Towns strip + Upcoming Kerala Events + Trust Pledge
+  + Business Owner CTA + 4-column Professional Footer.
+
+
+3. SCREENSHOTS CAPTURED
+--------------------------------------------------------------------------------
+BEFORE (Stage 2.1 Baseline):
+- 1440px: C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_1_home_1440.png
+- 390px:  C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_1_home_390.png
+
+AFTER (Stage 2.2 Modern Marketplace Homepage):
+- 1440px (Full Page): C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_2_home_1440.png
+- 390px (Full Page):  C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_2_home_390.png
+
+
+4. RESPONSIVE TESTING RESULTS (6 / 6 VIEWPORTS PASSED — ZERO OVERFLOW)
+--------------------------------------------------------------------------------
+Tested via headless Microsoft Edge (Playwright) against http://localhost:3001/:
+
+Viewport | ScrollWidth / InnerWidth | Overflow Status
+------------------------------------------------------
+360px    | 360 / 360                | ✅ PASS (0px overflow)
+390px    | 390 / 390                | ✅ PASS (0px overflow)
+430px    | 430 / 430                | ✅ PASS (0px overflow)
+768px    | 768 / 768                | ✅ PASS (0px overflow)
+1024px   | 1024 / 1024              | ✅ PASS (0px overflow)
+1440px   | 1440 / 1440              | ✅ PASS (0px overflow)
+
+
+5. SEARCH, INTERACTION & ANALYTICS VERIFICATION
+--------------------------------------------------------------------------------
+- English Autocomplete ("Plumber" in `#search-service`):         ✅ PASS
+- Malayalam Autocomplete ("സോളാർ" in `#search-service`):        ✅ PASS
+- Location Autocomplete ("Thiruvalla" in `#search-location`):    ✅ PASS
+- Mobile Hamburger Drawer Open & Close at 390px:                 ✅ PASS
+- Google Tag Manager (`window.dataLayer`):                       ✅ PASS
+- Activity Tracker (`window.pushAnalyticsEvent`):                ✅ PASS
+- Dynamic Featured Providers Container (`#featured-slider-track`):✅ PASS
+- Dynamic Upcoming Events Container (`#home-events-grid`):       ✅ PASS
+- Request a Service & List Your Business CTAs:                   ✅ PASS
+
+
+6. REMAINING ISSUES & NOTES
+--------------------------------------------------------------------------------
+- Services Directory (`/services/`), Provider Profile (`/listing/`), Owner Dashboard
+  (`/dashboard/`), and Admin Control Centre (`/admin/`) remain intentionally at
+  their pre-Stage-2.2 layouts, scheduled for Stages 2.3–2.5.
+- No functional regressions or layout overflows detected on the homepage.
+
+
+7. CHATGPT CONFIRMATION PROMPT
+--------------------------------------------------------------------------------
+"Please review this Stage 2.2 (Homepage Visual Redesign) report for ServeKerala.in:
+ 1. Does removing the scrolling marquee, teak-wood hero card, and arched SVG roofs
+    in favor of a search-focused Modern Marketplace layout improve clarity and
+    conversion?
+ 2. Are all critical IDs (#search-service, #search-location, #search-submit,
+    #featured-slider-track, #home-events-grid), bilingual autocomplete, and GTM/GA4
+    tracking preserved intact?
+ 3. Are we ready to proceed to Stage 2.3 (Services, Search Results & Provider
+    Profile Pages Redesign)?"
+
+================================================================================
+END OF REPORT — STAGE 2.2: HOMEPAGE VISUAL REDESIGN
+================================================================================

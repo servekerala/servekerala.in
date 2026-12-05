@@ -1,0 +1,195 @@
+================================================================================
+SERVEKERALA.IN - PHASE 2C: CUSTOMER REQUEST A SERVICE
+INDEPENDENT ENGINEERING & AUDIT REPORT FOR CHATGPT CONFIRMATION
+================================================================================
+Date: November 25, 2026
+Platform: ServeKerala.in (Kerala Hyperlocal Services Marketplace)
+Module: Customer Request a Service (Phase 2C)
+Current Branch: master (Local Dev Server: http://localhost:3001/)
+Architecture: Static HTML5 + Vanilla ES6+ JavaScript + Firebase Firestore + Vercel
+Status: PHASE 2C COMPLETE & TESTED (9/9 Automated Tests Passed)
+Deployment Status: LOCAL ONLY — ZERO PRODUCTION DEPLOYMENT
+================================================================================
+
+1. FILES INSPECTED
+--------------------------------------------------------------------------------
+- firestore.rules (Database access rules for listings, leads, verification)
+- assets/js/lead-engine.js (Existing per-business quote modal)
+- assets/js/activity-tracker.js (Real-time anonymous event telemetry)
+- dashboard/index.html & assets/js/business-dashboard.js (Owner portal)
+- admin/index.html & assets/js/admin.js (Admin Control Centre)
+- assets/js/search.js (Smart Search Engine 2.0 empty-state routing)
+
+
+2. FILES CREATED
+--------------------------------------------------------------------------------
+- request-service/index.html (Mobile-first, bilingual Malayalam/English Request Form)
+- assets/js/request-service.js (Validation, anti-spam, provider matching & analytics)
+- scripts/test-phase2c.js (Automated test suite covering security, matching, validation)
+- PHASE_2C_REQUEST_SERVICE_REPORT.txt (This plain-text audit report for ChatGPT)
+
+
+3. FILES MODIFIED
+--------------------------------------------------------------------------------
+- firestore.rules (Added strict privacy rules for `service_requests` collection)
+- assets/js/search.js (Updated no-results CTA to route to `/request-service/` with query context)
+- dashboard/index.html (Added "🎯 Assigned Service Requests" panel for verified owners)
+- assets/js/business-dashboard.js (Added assigned enquiry loader & status update controls)
+- admin/index.html (Added Phase 2C Service Requests Management panel & Assign Provider Modal)
+- assets/js/admin.js (Added service requests loader, duplicate detector, stats & assignment logic)
+
+
+4. FIRESTORE SCHEMA (`service_requests/{requestId}`)
+--------------------------------------------------------------------------------
+Field Name            Type       Description
+--------------------------------------------------------------------------------
+referenceId           string     Unique reference ID (e.g., "SK-REQ-2026-4812AB")
+category              string     Service category (e.g., "Electrician")
+categorySlug          string     Normalized slug
+description           string     Customer requirement (English or Malayalam, sanitized)
+district              string     Kerala district
+town                  string     Town or locality
+customerName          string     Customer full name
+customerPhone         string     Validated 10-digit Indian mobile number
+customerWhatsapp      string     Optional WhatsApp number (defaults to mobile)
+preferredContact      string     'call' | 'whatsapp' | 'either'
+preferredTime         string     Optional preferred date/time
+photoUrl              string     Optional photo URL
+consentGiven          boolean    Must be explicitly true
+consentTimestamp      string     ISO-8601 timestamp when customer consented
+status                string     'new' | 'assigned' | 'accepted' | 'contacted' | 'completed' | 'not_interested' | 'spam'
+matchedProviderIds    array      Top 5 auto-matched approved provider IDs
+assignedProviderIds   array      Provider IDs explicitly approved by Admin to view
+assignedOwnerEmails   array      Verified owner emails permitted to read via Firestore rules
+providerResponses     map        Per-provider status & response timestamps
+adminNotes            string     Internal admin audit notes
+isDuplicate           boolean    Duplicate flag
+duplicateFingerprint  string     Hash of category|town|phone|hour
+expiresAt             string     30-day retention expiration ISO date
+createdAt             timestamp  Server timestamp
+updatedAt             timestamp  Server timestamp
+
+
+5. SECURITY RULES & ACCESS MODEL (`firestore.rules`)
+--------------------------------------------------------------------------------
+- Customer Create (`allow create`):
+  Enforces `consentGiven == true`, `status == 'new'`, `assignedProviderIds.size() == 0`,
+  `assignedOwnerEmails.size() == 0`, valid 10-digit phone length, and required fields.
+  Customers do NOT need an account to submit, and cannot forge provider assignments.
+- Public Read:
+  STRICTLY DENIED (`allow read: if false` for unauthenticated users). Public visitors
+  and other customers cannot read ANY service request or phone number.
+- Provider Read (`allow read`):
+  ONLY permitted if `request.auth.token.email_verified == true` AND
+  `request.auth.token.email in resource.data.assignedOwnerEmails`.
+  Unassigned providers receive `permission-denied`.
+- Provider Update (`allow update`):
+  Assigned verified providers can ONLY modify `status`, `providerResponses`, and `updatedAt`.
+  They cannot modify customer contact data, admin notes, or assigned email lists.
+- Admin Access:
+  Authorized admin (`servekerala.in@gmail.com`) has full read, update, and delete control.
+
+
+6. CUSTOMER WORKFLOW
+--------------------------------------------------------------------------------
+1. Customer clicks "Request a Service" (from navigation or search empty state).
+2. Fills simple mobile-first bilingual form (Category, Requirement, District, Town,
+   Name, 10-digit Mobile, Consent checkbox).
+3. Client validates Indian mobile format (`/^[6-9]\d{9}$/`), strips XSS tags, checks
+   honeypot & 2-minute rate limit, and builds duplicate fingerprint.
+4. Matching engine identifies up to 5 relevant approved local candidates.
+5. Submits to `service_requests` and displays confirmation screen with unique
+   Reference ID (`SK-REQ-YYYY-XXXX`). No account creation required.
+
+
+7. PROVIDER WORKFLOW (`/dashboard/`)
+--------------------------------------------------------------------------------
+1. Business owner logs into `/dashboard/` with verified email.
+2. Dashboard queries `service_requests` where `assignedOwnerEmails` array-contains
+   `currentUser.email`.
+3. Owner views only enquiries explicitly assigned to their business:
+   Reference ID, Requested Service, Town, Description, Submission Date, and
+   direct Call / WhatsApp links (where customer consented).
+4. Owner updates status (`Accepted`, `Contacted`, `Completed`, `Not Interested`).
+
+
+8. ADMIN WORKFLOW (`/admin/` -> Leads Tab)
+--------------------------------------------------------------------------------
+1. Admin views live summary stats (Total, New, Assigned, Completed).
+2. Filters incoming requests by District and Status.
+3. Reviews duplicate alerts (`⚠️ POSSIBLE DUPLICATE`) and customer consent status.
+4. Clicks `🎯 Assign / Manage` to open the assignment modal showing auto-matched
+   local candidates with their verification badges and owner emails.
+5. Assigns selected providers (populating `assignedProviderIds` and `assignedOwnerEmails`)
+   or deletes spam/duplicate submissions.
+
+
+9. NOTIFICATION ARCHITECTURE
+--------------------------------------------------------------------------------
+- Zero paid external SMS/WhatsApp APIs introduced.
+- Customer Notification: Instant on-screen confirmation with unique Reference ID.
+- Admin Notification: Real-time badge counter & dashboard table update in `/admin/`.
+- Provider Notification: Immediate visibility in Owner Dashboard (`/dashboard/`) upon
+  admin assignment. Direct 1-click WhatsApp/Call links respect customer preference.
+
+
+10. ANALYTICS IMPLEMENTATION (ZERO PII)
+--------------------------------------------------------------------------------
+- Tracks `request_form_view`, `request_form_start`, `request_form_abandoned`,
+  `request_submitted`, and `provider_enquiry_status`.
+- Strictly passes ONLY anonymous `enquiry_ref` (e.g., `SK-REQ-2026-4812AB`),
+  `category`, `district`, `town`, and `status`.
+- Customer names, phone numbers, WhatsApp numbers, and descriptions are NEVER sent
+  to Google Tag Manager or `analytics_events`.
+
+
+11. TEST RESULTS (9 / 9 PASSED — 100% SUCCESS)
+--------------------------------------------------------------------------------
+Executed `node scripts/test-phase2c.js` + local server verification:
+✅ [PASS] 1. Valid customer enquiry passes validation & sanitization
+✅ [PASS] 2. Invalid Indian mobile numbers are rejected
+✅ [PASS] 3. Missing required fields or consent are rejected
+✅ [PASS] 4. Malayalam Unicode content is preserved intact
+✅ [PASS] 5. XSS script tags stripped & honeypot spam rejected
+✅ [PASS] 6. Duplicate submission fingerprint matches identical requests
+✅ [PASS] 7. Unique reference ID follows SK-REQ-YYYY-XXXX format
+✅ [PASS] 8. Provider matching prioritizes exact town, verification, excludes out-of-district
+✅ [PASS] 9. Firestore rules enforce strict customer privacy & provider isolation
+
+Local Server HTTP Verification:
+- http://localhost:3001/request-service/ -> 200 OK
+- http://localhost:3001/assets/js/request-service.js -> 200 OK
+- JS Syntax check (`node -c`) -> 0 errors across all modified files.
+
+
+12. KNOWN LIMITATIONS & PERFORMANCE OBSERVATIONS
+--------------------------------------------------------------------------------
+- Photo attachments currently accept URLs cleanly; direct binary upload to Cloudinary
+  can be enabled if required in a later enhancement without breaking the schema.
+- All Phase 2C JS scripts are lightweight Vanilla ES6+ (< 14 KB total) with zero
+  external dependencies.
+
+
+13. CONFIRMATION OF STRICT PROJECT BOUNDARIES
+--------------------------------------------------------------------------------
+- Production Deployment: ZERO production deployments occurred.
+- Auto Mithram: ZERO Auto Mithram functionality, routes, or assets touched or referenced.
+- Business Model: 100% free customer access, zero commission, zero forced paid leads.
+
+
+14. CHATGPT CONFIRMATION PROMPT
+--------------------------------------------------------------------------------
+Copy and paste this into ChatGPT:
+
+"Please review this Phase 2C (Customer Request a Service) implementation report for ServeKerala.in:
+ 1. Does the `assignedOwnerEmails` + Firestore Security Rules pattern strictly guarantee
+    that public visitors and unassigned providers cannot access customer phone numbers?
+ 2. Does the controlled matching workflow prevent spamming unrelated businesses while
+    preserving admin oversight?
+ 3. Are input sanitization, Indian mobile validation, duplicate detection, and zero-PII
+    analytics properly implemented?
+ 4. Are we ready to proceed to Phase 2D (Business Owner Growth Dashboard)?"
+
+================================================================================
+END OF REPORT - PHASE 2C: CUSTOMER REQUEST A SERVICE
+================================================================================

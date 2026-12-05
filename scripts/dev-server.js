@@ -171,8 +171,16 @@ const server = http.createServer((req, res) => {
   // 4. Rewrites matching vercel.json
   if (pathname === '/submit-event' || pathname === '/submit-event/') {
     pathname = '/events/submit.html';
+  } else if (pathname.startsWith('/biz/') && pathname !== '/biz/' && pathname !== '/biz/index.html') {
+    const cleanP = pathname.replace(/\/$/, '');
+    if (!fs.existsSync(path.join(ROOT, cleanP, 'index.html'))) {
+      pathname = '/listing/index.html';
+    }
   } else if (pathname.startsWith('/listing/') && pathname !== '/listing/' && pathname !== '/listing/index.html') {
-    pathname = '/listing/index.html';
+    const cleanP = pathname.replace(/\/$/, '');
+    if (!fs.existsSync(path.join(ROOT, cleanP, 'index.html'))) {
+      pathname = '/listing/index.html';
+    }
   } else if (pathname.startsWith('/business/') && pathname !== '/business/' && pathname !== '/business/index.html') {
     pathname = '/business/index.html';
   } else if (pathname === '/events/submit' || pathname === '/events/submit/' || pathname === '/events/submit/index.html') {
@@ -214,10 +222,30 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`\n=================================================`);
-  console.log(`🚀 ServeKerala Local Server Running!`);
-  console.log(`👉 Home:          http://localhost:${PORT}/`);
-  console.log(`👉 Admin:         http://localhost:${PORT}/admin/`);
-  console.log(`=================================================\n`);
+let currentPort = Number(PORT);
+
+function startServer(port) {
+  server.listen(port, () => {
+    console.log(`\n=================================================`);
+    console.log(`🚀 ServeKerala Local Server Running!`);
+    console.log(`👉 Home:          http://localhost:${port}/`);
+    console.log(`👉 Services:      http://localhost:${port}/services/`);
+    console.log(`👉 Admin:         http://localhost:${port}/admin/`);
+    console.log(`👉 Dashboard:     http://localhost:${port}/dashboard/`);
+    console.log(`=================================================\n`);
+  });
+}
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    currentPort += 1;
+    console.warn(`⚠️ Port ${currentPort - 1} in use, trying http://localhost:${currentPort}/ ...`);
+    setTimeout(() => {
+      startServer(currentPort);
+    }, 200);
+  } else {
+    console.error('Server error:', err);
+  }
 });
+
+startServer(currentPort);

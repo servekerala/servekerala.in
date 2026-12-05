@@ -4,6 +4,14 @@
   "trailingSlash": true,
   "rewrites": [
     {
+      "source": "/biz/:slug/",
+      "destination": "/listing/"
+    },
+    {
+      "source": "/biz/:slug",
+      "destination": "/listing/"
+    },
+    {
       "source": "/listing/:slug/",
       "destination": "/listing/"
     },

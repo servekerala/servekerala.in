@@ -29,13 +29,8 @@
     }
   };
 
-  // Serper.dev API Key (Stored in localStorage & Firestore site_seo/global)
-  const DEFAULT_SERPER_KEY = '38232572b45d7ca7bba5cc86a36ca7d76d16f83a';
-  let serperApiKey = localStorage.getItem('sk_serper_api_key') || DEFAULT_SERPER_KEY;
-  if (!serperApiKey || serperApiKey.length < 10) {
-    serperApiKey = DEFAULT_SERPER_KEY;
-    localStorage.setItem('sk_serper_api_key', serperApiKey);
-  }
+  // Provider credentials must never be stored in browser storage or Firestore.
+  const serperApiKey = '';
 
   // Configuration & Competitors
   const DOMAINS = [
@@ -623,12 +618,6 @@
         const seoDoc = await window.db.collection('site_seo').doc('global').get().catch(() => null);
         if (seoDoc && seoDoc.exists) {
           const seoData = seoDoc.data();
-          if (seoData.serperApiKey) {
-            serperApiKey = seoData.serperApiKey;
-            localStorage.setItem('sk_serper_api_key', serperApiKey);
-          } else {
-            window.db.collection('site_seo').doc('global').set({ serperApiKey: DEFAULT_SERPER_KEY }, { merge: true }).catch(() => {});
-          }
           if (seoData.googleSiteVerification) {
             gscVerificationCode = seoData.googleSiteVerification;
           }
@@ -636,7 +625,6 @@
           if (seoData.auto) pageSeoSettings.auto = { ...pageSeoSettings.auto, ...seoData.auto };
           if (seoData.services) pageSeoSettings.services = { ...pageSeoSettings.services, ...seoData.services };
         } else {
-          window.db.collection('site_seo').doc('global').set({ serperApiKey: DEFAULT_SERPER_KEY }, { merge: true }).catch(() => {});
         }
 
         // Load Keywords
@@ -740,37 +728,22 @@
           </button>
         </div>
         <div style="font-size:12px; color:#64748b; font-weight:600; display:flex; align-items:center; gap:8px;">
-          ${serperApiKey ? '<span style="color:#059669; font-weight:800; background:#ecfdf5; border:1px solid #a7f3d0; padding:3px 8px; border-radius:12px;">🟢 Live Google API Active</span>' : '<span style="color:#d97706; font-weight:700; background:#fffbeb; border:1px solid #fef3c7; padding:3px 8px; border-radius:12px;">⚪ Enter Free Key for Live Scans</span>'}
+          <span style="color:#0369a1; font-weight:800; background:#eff6ff; border:1px solid #bfdbfe; padding:3px 8px; border-radius:12px;">Free Search Console and CSV imports</span>
         </div>
       </div>
 
-      <!-- Live Google SERP Connection Banner -->
+      <!-- Search data connection status -->
       <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:12px 16px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
         <div style="display:flex; align-items:center; gap:10px;">
-          <span style="font-size:18px;">🔑</span>
+          <span style="font-size:18px;">📊</span>
           <div>
             <div style="font-size:13px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:6px;">
-              <span>Live Google SERP Scanner Connection (Serper.dev)</span>
-              <a href="https://serper.dev" target="_blank" rel="noopener noreferrer" style="font-size:11px; font-weight:700; color:#2563eb; text-decoration:underline;">
-                Get 2,500 Free Searches/mo ↗
-              </a>
+              <span>Free search performance and competitor imports</span>
             </div>
             <div style="font-size:11.5px; color:#64748b;">
-              Direct connection to Google India servers. Zero card required, 100% free forever for up to 2,500 queries/mo.
+              Use Search Console CSV for ServeKerala data and Semrush CSV or manual observations for competitors.
             </div>
           </div>
-        </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <div style="position:relative; display:inline-flex; align-items:center;">
-            <input type="password" id="sk-serper-key-input" placeholder="Paste Serper API Key..." value="${escapeHtml(serperApiKey)}" style="padding:6px 30px 6px 10px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px; width:220px; font-family:monospace;">
-            <button type="button" id="btn-toggle-key-visibility" style="position:absolute; right:6px; background:none; border:none; cursor:pointer; font-size:13px; color:#64748b; padding:2px;" title="Show/Hide Key">👁️</button>
-          </div>
-          <button type="button" id="btn-save-serper-key" class="btn btn-outline" style="font-size:11.5px; padding:6px 12px; font-weight:700;">
-            Save Key
-          </button>
-          <button type="button" id="btn-test-serp-key" class="btn btn-outline" style="font-size:11.5px; padding:6px 10px; color:#059669; border-color:#86efac; background:#f0fdf4;">
-            ⚡ Test Live Query
-          </button>
         </div>
       </div>
 
@@ -1009,8 +982,8 @@
           </div>
         </div>
         <div class="sk-semrush-actions">
-          <button type="button" id="btn-run-serp-scan" class="btn btn-primary" style="background:#ff642d; border-color:#e0521f; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
-            <span>⚡</span><span>Run ${serperApiKey ? 'Live Google' : ''} SERP Scan</span>
+          <button type="button" id="btn-run-serp-scan" class="btn btn-primary" disabled title="Automated SERP scans are disabled in free mode" style="background:#64748b; border-color:#64748b; font-weight:700; display:inline-flex; align-items:center; gap:6px; cursor:not-allowed;">
+            <span>📥</span><span>Import search data in SEO tools</span>
           </button>
           <button type="button" id="btn-open-add-kw" class="btn btn-outline" style="background:rgba(255,255,255,0.12); border-color:rgba(255,255,255,0.25); color:#fff; font-weight:600;">
             ➕ Add Keyword
@@ -1805,6 +1778,16 @@
 
     const totalKw = trackedKeywords.length;
 
+    // Never simulate rankings. Use Search Console imports for first-party data
+    // and Semrush CSV/manual observations for competitor comparisons.
+    if (!serperApiKey) {
+      if (text) text.textContent = 'Automatic SERP checks are disabled. Import a Search Console CSV or Semrush Positions CSV to add real data.';
+      if (banner) banner.style.display = 'block';
+      if (btn) btn.disabled = false;
+      isScanning = false;
+      return;
+    }
+
     // Check if Serper.dev API Key is set for REAL Google SERP Scans
     if (serperApiKey) {
       if (text) text.textContent = `🟢 Querying Live Google India servers via Serper API...`;
@@ -1821,7 +1804,6 @@
         try {
           const payload = {
             keyword: kw.keyword,
-            apiKey: serperApiKey,
             domain: 'servekerala.in',
             competitors: ['justdial.com', 'sulekha.com', 'indiamart.com', 'naatilepani.com']
           };
@@ -1973,18 +1955,7 @@
 
   // Save Serper.dev API Key
   async function saveSerperApiKey() {
-    const input = document.getElementById('sk-serper-key-input');
-    if (!input) return;
-    const val = input.value.trim();
-    serperApiKey = val;
-    localStorage.setItem('sk_serper_api_key', val);
-
-    if (window.db) {
-      window.db.collection('site_seo').doc('global').set({ serperApiKey: val }, { merge: true }).catch(() => {});
-    }
-
-    alert(val ? '✅ Serper.dev API Key saved! Live Google SERP scans are now active.' : 'API Key cleared.');
-    renderSuite();
+    alert('Provider keys are not accepted in the browser. Use free Search Console CSV imports and manual competitor data.');
   }
 
   // Test Serper.dev API Key on 1 Real Keyword
@@ -2005,7 +1976,6 @@
     try {
       const payload = {
         keyword: 'solar installation pathanamthitta',
-        apiKey: key,
         domain: 'servekerala.in',
         competitors: ['justdial.com', 'sulekha.com', 'indiamart.com', 'naatilepani.com']
       };
@@ -2033,8 +2003,6 @@
       }
       if (data.success && data.live) {
         alert(`🎉 Live Google SERP Connection SUCCESSFUL!\n\nKeyword: "${data.keyword}"\nGoogle Scanned Results: ${data.totalScanned}\nServeKerala Position: ${data.position ? '#' + data.position : 'Not in top ' + data.totalScanned}\nJustdial Position: #${data.competitors['justdial.com'] || '—'}\nSulekha Position: #${data.competitors['sulekha.com'] || '—'}\n\nYour API key is working and live Google queries are active!`);
-        serperApiKey = key;
-        localStorage.setItem('sk_serper_api_key', key);
         renderSuite();
       } else {
         alert(`❌ Connection Error: ${data.message || data.error || 'Failed to query live Google.'}`);

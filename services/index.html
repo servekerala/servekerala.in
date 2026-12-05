@@ -1,28 +1,41 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
-  <title>Services in Kerala | ServeKerala.in</title>
+  <title>Local Services Directory in Kerala | ServeKerala.in</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Browse local service categories in Kerala. Find solar installation, plumbing, electrical, AC service, CCTV, pest control and more across Kerala towns." />
   <link rel="canonical" href="https://servekerala.in/services/" />
 
   <!-- Open Graph / Social Tags -->
-  <meta property="og:title" content="Services in Kerala | ServeKerala.in" />
-  <meta property="og:description" content="Browse local service categories in Kerala. Find solar installation, plumbing, electrical, AC service, CCTV, pest control and more across Kerala towns." />
+  <meta property="og:title" content="Local Services Directory in Kerala | ServeKerala.in" />
+  <meta property="og:description" content="Find verified local services across Kerala including solar installation, plumbers, electricians, AC service, CCTV installation, cleaning, and pest control." />
   <meta property="og:image" content="https://servekerala.in/assets/images/logo.png?v=2" />
   <meta property="og:url" content="https://servekerala.in/services/" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Services in Kerala | ServeKerala.in" />
-  <meta name="twitter:description" content="Browse local service categories in Kerala. Find solar installation, plumbing, electrical, AC service, CCTV, pest control and more across Kerala towns." />
+  <meta name="twitter:title" content="Local Services Directory in Kerala | ServeKerala.in" />
+  <meta name="twitter:description" content="Find verified local services across Kerala including solar installation, plumbers, electricians, AC service, CCTV installation, cleaning, and pest control." />
   <meta name="twitter:image" content="https://servekerala.in/assets/images/logo.png?v=2" />
+
+  <meta name="description" content="Find verified local services across Kerala including solar installation, plumbers, electricians, AC service, CCTV installation, home cleaning, pest control, and water purifier service." />
   <meta name="keywords" content="services in kerala, local services kerala, solar installation kerala, plumber kerala, electrician kerala" />
   <meta name="author" content="ServeKerala.in" />
 
-  <!-- Main CSS -->
-  <link rel="stylesheet" href="/assets/css/main.css?v=26.1">
-  <script src="/assets/js/search.js?v=2.3" defer></script>
+  <!-- Google Fonts & Main CSS -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&display=swap">
+  <link rel="stylesheet" href="/assets/css/main.css?v=27.0">
+
+  <!-- Firebase SDKs & Smart Search 2.0 Scripts -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js" defer></script>
+  <script src="/assets/js/activity-tracker.js?v=1.8" defer></script>
+  <script src="/assets/js/verification-engine.js?v=2.0" defer></script>
+  <script src="/assets/js/search-dictionary.js?v=2.0" defer></script>
+  <script src="/assets/js/search-engine.js?v=2.0" defer></script>
+  <script src="/assets/js/search.js?v=3.0" defer></script>
   <script src="/assets/js/i18n.js?v=26.0" defer></script>
 
   <!-- ================= GOOGLE TAG MANAGER ================= -->
@@ -35,7 +48,26 @@
   </script>
   <!-- =============== END GOOGLE TAG MANAGER =============== -->
   <link rel="icon" type="image/png" href="/favicon.png">
-  <script src="/assets/js/activity-tracker.js?v=1.7" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "name": "Local Services Directory in Kerala",
+        "description": "Find verified local services across Kerala including solar installation, plumbers, electricians, AC service, CCTV installation, home cleaning, pest control, and water purifier service.",
+        "url": "https://servekerala.in/services/"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://servekerala.in/" },
+          { "@type": "ListItem", "position": 2, "name": "Services", "item": "https://servekerala.in/services/" }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 
 <body>
@@ -50,139 +82,226 @@
 <!-- ================= HEADER ================= -->
 <header class="site-header">
   <div class="container">
-    <a href="/" class="logo" aria-label="ServeKerala.in Home"><img src="/assets/images/logo.png?v=2" alt="ServeKerala.in Logo" style="height: 45px; width: auto;"></a>
-    
+    <a href="/" class="logo" aria-label="ServeKerala.in Home">
+      <img src="/assets/images/logo.png?v=2" alt="ServeKerala.in Logo" width="42" height="42" style="height: 42px; width: auto;">
+    </a>
     <nav class="main-nav">
       <a href="/">Home</a>
       <a href="/services/" class="active">Services</a>
+      <a href="/request-service/">Request Service</a>
       <a href="/events/">Events</a>
-      <a href="/list-your-business/" class="nav-cta">List Your Business</a>
       <a href="/contact/">Contact</a>
+      <a href="/list-your-business/" class="nav-cta">List Your Business</a>
     </nav>
     <button class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation menu" aria-expanded="false">
       <span class="bar"></span><span class="bar"></span><span class="bar"></span>
     </button>
   </div>
 </header>
+
 <div class="mobile-nav-overlay" id="mobile-nav-overlay"></div>
 <div class="mobile-nav-drawer" id="mobile-nav-drawer">
   <div class="mobile-nav-header">
-    <a href="/" class="mobile-nav-logo"><img src="/assets/images/logo.png?v=2" alt="ServeKerala.in Logo" style="height: 35px; width: auto;"></a>
+    <a href="/" class="mobile-nav-logo"><img src="/assets/images/logo.png?v=2" alt="ServeKerala.in Logo" style="height: 34px; width: auto;"></a>
     <button class="mobile-nav-close" id="mobile-nav-close">&#10005;</button>
   </div>
   <div class="mobile-nav-links">
     <a href="/">🏠 Home</a>
     <a href="/services/" class="active">🔧 Services</a>
-      <a href="/events/">🎉 Events</a>
+    <a href="/request-service/">📝 Request a Service</a>
+    <a href="/events/">🎉 Events</a>
     <a href="/contact/">📞 Contact</a>
     <a href="/list-your-business/" class="nav-cta">List Your Business</a>
   </div>
 </div>
 <script>(function(){var h=document.getElementById('hamburger-btn'),o=document.getElementById('mobile-nav-overlay'),d=document.getElementById('mobile-nav-drawer'),c=document.getElementById('mobile-nav-close');function open(){h.classList.add('open');o.classList.add('visible');d.classList.add('open');document.body.style.overflow='hidden';}function close(){h.classList.remove('open');o.classList.remove('visible');d.classList.remove('open');document.body.style.overflow='';}h.addEventListener('click',function(){d.classList.contains('open')?close():open();});c.addEventListener('click',close);o.addEventListener('click',close);})();</script>
 
-
 <!-- ================= BREADCRUMBS ================= -->
 <div class="breadcrumb-container">
   <div class="container">
     <nav class="breadcrumb">
       <a href="/">Home</a>
-      <span class="separator"></span><span class="current">Services</span>
+      <span class="separator"></span><span class="current">Services Directory</span>
     </nav>
   </div>
 </div>
 
-<!-- ================= MAIN CONTENT ================= -->
-
-<section class="section">
-  <div class="container">
-    <h1 style="font-size: 36px; font-weight: 800; color: var(--primary); margin-bottom: 16px;">Browse Local Services in Kerala</h1>
-    <p style="font-size: 18px; color: var(--text-muted); line-height: 1.6; margin-bottom: 30px;">
-      Select a service category to find trusted local service providers
-      across Kerala districts and towns. Contact businesses directly
-      without intermediaries.
+<!-- ================= SEARCH HERO ================= -->
+<section class="sk-services-hero">
+  <div class="container" style="text-align: center;">
+    <h1 style="margin: 0 0 10px; font-size: clamp(26px, 4vw, 38px); color: var(--sk-ink);">Browse Local Services in Kerala</h1>
+    <p style="font-size: 16px; color: var(--sk-ink-body); max-width: 680px; margin: 0 auto 24px; line-height: 1.6;">
+      Search in English, Malayalam, or Manglish by service, town, or PIN code. Call or WhatsApp verified providers directly.
+      <span class="ml-text" lang="ml" style="display:block; font-size:14px; color:var(--sk-emerald); font-weight:600; margin-top:4px;">
+        മലയാളത്തിലോ ഇംഗ്ലീഷിലോ തിരയൂ — നേരിട്ട് വിളിക്കൂ.
+      </span>
     </p>
 
+    <!-- ===== SMART SEARCH 2.0 SEARCH COMPONENT (PRESERVED IDS) ===== -->
+    <div class="sk-hero-search-wrap" style="margin-bottom: 18px;">
+      <div class="search-container">
+        <div class="search-box" style="position: relative; flex: 1.4;">
+          <svg class="search-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="services-search-input" aria-label="Search service or keyword" placeholder="What service do you need? (e.g. Plumber, പ്ലംബർ, Solar)..." autocomplete="off">
+          <button type="button" id="btn-clear-services-search" style="display: none; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 18px; color: #94a3b8; cursor: pointer; padding: 4px;" title="Clear Search">&times;</button>
+        </div>
+        <div class="search-box" style="position: relative; flex: 1;">
+          <svg class="search-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <input type="search" id="services-location-input" aria-label="District or town" placeholder="Town or PIN (e.g. Thiruvalla, കോട്ടയം)..." autocomplete="off">
+          <button type="button" id="btn-clear-services-location" style="display: none; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 18px; color: #94a3b8; cursor: pointer; padding: 4px;" title="Clear Location">&times;</button>
+        </div>
+        <button id="services-search-submit" class="btn-search">Search</button>
+      </div>
+    </div>
+
+    <!-- Quick Service Shortcuts -->
+    <div class="sk-quick-pills" aria-label="Popular service shortcuts">
+      <a href="/services/?q=Solar+Installation" class="sk-quick-pill">☀️ Solar</a>
+      <a href="/services/?q=Plumber" class="sk-quick-pill">🔧 Plumber</a>
+      <a href="/services/?q=Electrician" class="sk-quick-pill">⚡ Electrician</a>
+      <a href="/services/?q=AC+Service" class="sk-quick-pill">❄️ AC Service</a>
+      <a href="/services/?q=CCTV+Installation" class="sk-quick-pill">📹 CCTV</a>
+      <a href="/services/?q=Home+Cleaning" class="sk-quick-pill">🧹 Cleaning</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MAIN CONTENT ================= -->
+<section class="section" style="padding: 44px 0 64px;">
+  <div class="container">
+
+    <!-- DYNAMIC SEARCH RESULTS SECTION (Shown when query active) -->
+    <div id="smart-search-results-section" style="display: none; margin-bottom: 50px;">
+      <div style="background: #ffffff; border: 1px solid var(--sk-border); border-radius: 16px; padding: 20px 24px; margin-bottom: 24px; box-shadow: var(--shadow-sm);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+          <div>
+            <h2 id="search-results-title" style="margin: 0; font-size: 22px; color: var(--sk-ink);">Matching Providers</h2>
+            <p id="search-results-subtitle" style="margin: 4px 0 0; font-size: 14px; color: var(--sk-ink-muted);">Showing relevant local professionals in Kerala</p>
+          </div>
+          <button type="button" id="btn-reset-search" class="btn btn-outline" style="font-size: 13px; padding: 6px 14px; min-height: 36px; border-radius: 999px;">
+            ✕ Reset Search
+          </button>
+        </div>
+
+        <!-- Mobile-Friendly Touch Filter Bar -->
+        <div class="sk-filter-bar">
+          <span style="font-size: 12.5px; font-weight: 700; color: var(--sk-ink-muted); margin-right: 4px; white-space: nowrap;">Filter:</span>
+          <button type="button" class="btn-search-filter active" data-filter="all">All Providers (<span id="count-filter-all">0</span>)</button>
+          <button type="button" class="btn-search-filter" data-filter="verified_any">🛡️ Any Verified (<span id="count-filter-verified">0</span>)</button>
+          <button type="button" class="btn-search-filter" data-filter="level2_business">🏛️ Business Verified (<span id="count-filter-biz">0</span>)</button>
+          <button type="button" class="btn-search-filter" data-filter="level3_established">⭐ Established Pro (<span id="count-filter-pro">0</span>)</button>
+          <button type="button" class="btn-search-filter" data-filter="emergency">🕒 24x7 Emergency</button>
+        </div>
+      </div>
+
+      <!-- Results Grid -->
+      <div id="smart-search-grid" class="grid grid-3"></div>
+
+      <!-- No Results / Nearby Town Alternatives Container -->
+      <div id="smart-search-empty" style="display: none; background: #ffffff; border: 1.5px dashed var(--sk-border-strong); border-radius: 16px; padding: 40px 24px; text-align: center;"></div>
+    </div>
+
     <!-- ===== SERVICE CATEGORIES GRID ===== -->
-    <div class="grid grid-4" style="margin-bottom: 60px;">
+    <div style="margin-bottom: 20px;">
+      <h2 style="margin: 0 0 6px;">Explore All Categories</h2>
+      <p style="color: var(--sk-ink-muted); margin: 0 0 24px;">Select a service category to view approved professionals in your area.</p>
+    </div>
 
-      <a href="/services/solar-installation/" class="card" style="padding: 28px 24px; text-align: left; height: auto; border-radius: 16px; gap: 12px;">
-        <div style="font-size: 40px; margin-bottom: 4px;">☀️</div>
-        <div class="card-title" style="font-size: 18px; color: var(--primary);">Solar Installation</div>
-        <p style="color: var(--text-muted); font-size: 14px; line-height: 1.5;">Residential &amp; commercial solar power plant installation, subsidy assistance, and EPC solutions.</p>
-        <span style="color: var(--accent); font-weight: 700; font-size: 13px; margin-top: auto;">Browse Installers →</span>
+    <div class="sk-cat-grid" style="margin-bottom: 52px;">
+      <a href="/services/solar-installation/" class="sk-cat-card">
+        <div class="sk-cat-icon">☀️</div>
+        <h3 class="sk-cat-title">Solar Installation</h3>
+        <span class="sk-cat-ml ml-text" lang="ml">സോളാർ ഇൻസ്റ്റാളേഷൻ</span>
+        <p class="sk-cat-desc">Residential &amp; commercial solar plants, subsidy assistance &amp; EPC.</p>
       </a>
 
-      <a href="/services/plumber/" class="card" style="padding: 28px 24px; text-align: left; height: auto; border-radius: 16px; gap: 12px;">
-        <div style="font-size: 40px; margin-bottom: 4px;">🔧</div>
-        <div class="card-title" style="font-size: 18px; color: var(--primary);">Plumber</div>
-        <p style="color: var(--text-muted); font-size: 14px; line-height: 1.5;">Emergency plumbing, pipe fitting, bathroom fitting, and water supply repairs.</p>
-        <span style="color: var(--accent); font-weight: 700; font-size: 13px; margin-top: auto;">Find Plumbers →</span>
+      <a href="/services/plumber/" class="sk-cat-card">
+        <div class="sk-cat-icon">🔧</div>
+        <h3 class="sk-cat-title">Plumber</h3>
+        <span class="sk-cat-ml ml-text" lang="ml">പ്ലംബർ &amp; പ്ലംബിംഗ്</span>
+        <p class="sk-cat-desc">Emergency plumbing, pipe fitting, leaks &amp; water supply repairs.</p>
       </a>
 
-      <a href="/services/electrician/" class="card" style="padding: 28px 24px; text-align: left; height: auto; border-radius: 16px; gap: 12px;">
-        <div style="font-size: 40px; margin-bottom: 4px;">⚡</div>
-        <div class="card-title" style="font-size: 18px; color: var(--primary);">Electrician</div>
-        <p style="color: var(--text-muted); font-size: 14px; line-height: 1.5;">Wiring, fault finding, switchboard repair, and electrical maintenance work.</p>
-        <span style="color: var(--accent); font-weight: 700; font-size: 13px; margin-top: auto;">Find Electricians →</span>
+      <a href="/services/electrician/" class="sk-cat-card">
+        <div class="sk-cat-icon">⚡</div>
+        <h3 class="sk-cat-title">Electrician</h3>
+        <span class="sk-cat-ml ml-text" lang="ml">ഇലക്ട്രീഷ്യൻ</span>
+        <p class="sk-cat-desc">House wiring, inverter hookups, MCB faults &amp; appliance installation.</p>
       </a>
 
-      <a href="/services/ac-service/" class="card" style="padding: 28px 24px; text-align: left; height: auto; border-radius: 16px; gap: 12px;">
-        <div style="font-size: 40px; margin-bottom: 4px;">❄️</div>
-        <div class="card-title" style="font-size: 18px; color: var(--primary);">AC Service</div>
-        <p style="color: var(--text-muted); font-size: 14px; line-height: 1.5;">AC repair, cleaning, gas refilling, and new AC installation.</p>
-        <span style="color: var(--accent); font-weight: 700; font-size: 13px; margin-top: auto;">Find AC Techs →</span>
+      <a href="/services/ac-service/" class="sk-cat-card">
+        <div class="sk-cat-icon">❄️</div>
+        <h3 class="sk-cat-title">AC Service</h3>
+        <span class="sk-cat-ml ml-text" lang="ml">എസി സർവീസ്</span>
+        <p class="sk-cat-desc">Split/window AC repair, deep cleaning, gas charging &amp; shifting.</p>
       </a>
 
-      <a href="/services/cctv-installation/" class="card" style="padding: 28px 24px; text-align: left; height: auto; border-radius: 16px; gap: 12px;">
-        <div style="font-size: 40px; margin-bottom: 4px;">📷</div>
-        <div class="card-title" style="font-size: 18px; color: var(--primary);">CCTV Installation</div>
-        <p style="color: var(--text-muted); font-size: 14px; line-height: 1.5;">Home &amp; office security camera installation, DVR setup, and remote monitoring.</p>
-        <span style="color: var(--accent); font-weight: 700; font-size: 13px; margin-top: auto;">Find CCTV Techs →</span>
+      <a href="/services/cctv-installation/" class="sk-cat-card">
+        <div class="sk-cat-icon">📹</div>
+        <h3 class="sk-cat-title">CCTV Installation</h3>
+        <span class="sk-cat-ml ml-text" lang="ml">സിസിടിവി ക്യാമറ</span>
+        <p class="sk-cat-desc">IP/HD camera setup, DVR/NVR networking &amp; security maintenance.</p>
       </a>
 
-      <a href="/services/home-cleaning/" class="card" style="padding: 28px 24px; text-align: left; height: auto; border-radius: 16px; gap: 12px;">
-        <div style="font-size: 40px; margin-bottom: 4px;">🧹</div>
-        <div class="card-title" style="font-size: 18px; color: var(--primary);">Home Cleaning</div>
-        <p style="color: var(--text-muted); font-size: 14px; line-height: 1.5;">Deep cleaning, sofa cleaning, floor polishing, and post-construction cleaning.</p>
-        <span style="color: var(--accent); font-weight: 700; font-size: 13px; margin-top: auto;">Book Cleaners →</span>
+      <a href="/services/home-cleaning/" class="sk-cat-card">
+        <div class="sk-cat-icon">🧹</div>
+        <h3 class="sk-cat-title">Home Cleaning</h3>
+        <span class="sk-cat-ml ml-text" lang="ml">ഹോം ക്ലീനിങ്</span>
+        <p class="sk-cat-desc">Deep home sanitization, water tank cleaning &amp; housekeeping.</p>
       </a>
 
-      <a href="/services/pest-control/" class="card" style="padding: 28px 24px; text-align: left; height: auto; border-radius: 16px; gap: 12px;">
-        <div style="font-size: 40px; margin-bottom: 4px;">🐜</div>
-        <div class="card-title" style="font-size: 18px; color: var(--primary);">Pest Control</div>
-        <p style="color: var(--text-muted); font-size: 14px; line-height: 1.5;">Termite treatment, cockroach control, rodent control, and annual contracts.</p>
-        <span style="color: var(--accent); font-weight: 700; font-size: 13px; margin-top: auto;">Find Pest Control →</span>
+      <a href="/services/pest-control/" class="sk-cat-card">
+        <div class="sk-cat-icon">🛡️</div>
+        <h3 class="sk-cat-title">Pest Control</h3>
+        <span class="sk-cat-ml ml-text" lang="ml">കീടനിയന്ത്രണം</span>
+        <p class="sk-cat-desc">Anti-termite treatment, cockroach &amp; rodent control for homes.</p>
       </a>
 
-      <a href="/services/water-purifier-service/" class="card" style="padding: 28px 24px; text-align: left; height: auto; border-radius: 16px; gap: 12px;">
-        <div style="font-size: 40px; margin-bottom: 4px;">💧</div>
-        <div class="card-title" style="font-size: 18px; color: var(--primary);">Water Purifier</div>
-        <p style="color: var(--text-muted); font-size: 14px; line-height: 1.5;">RO purifier service, filter replacement, AMC, and new installation.</p>
-        <span style="color: var(--accent); font-weight: 700; font-size: 13px; margin-top: auto;">Find Service →</span>
+      <a href="/services/water-purifier-service/" class="sk-cat-card">
+        <div class="sk-cat-icon">💧</div>
+        <h3 class="sk-cat-title">Water Purifier</h3>
+        <span class="sk-cat-ml ml-text" lang="ml">വാട്ടർ പ്യൂരിഫയർ</span>
+        <p class="sk-cat-desc">RO purifier servicing, filter replacement, AMC &amp; new installation.</p>
       </a>
+    </div>
 
+    <!-- ===== REQUEST A SERVICE PROMO BANNER ===== -->
+    <div class="sk-request-banner" style="margin-bottom: 52px;">
+      <div>
+        <h2>Can't Find the Exact Service Provider?</h2>
+        <p>Submit your requirement and town in 60 seconds. We match your request with verified local professionals — 100% free.</p>
+      </div>
+      <a href="/request-service/" class="btn btn-accent" style="padding: 14px 26px; font-size: 15px; white-space: nowrap;">
+        📝 Request a Service &rarr;
+      </a>
     </div>
 
     <!-- ===== BROWSE BY DISTRICT ===== -->
-    <div style="background: var(--primary-light); border-radius: 20px; padding: 36px; margin-bottom: 20px; border: 1px solid rgba(6,78,59,0.12);">
-      <h2 style="font-size: 24px; font-weight: 800; color: var(--primary); margin-bottom: 8px;">🗺️ Browse by District</h2>
-      <p style="color: var(--text-muted); font-size: 15px; margin-bottom: 24px;">Find local service providers specific to your district in Kerala.</p>
+    <div style="background: #ffffff; border-radius: 16px; padding: 32px; border: 1px solid var(--sk-border); box-shadow: var(--shadow-sm);">
+      <h2 style="font-size: 22px; margin: 0 0 6px;">🗺️ Browse by District</h2>
+      <p style="color: var(--sk-ink-muted); font-size: 14.5px; margin: 0 0 20px;">Find local service providers specific to your district in Kerala.</p>
       <div class="grid grid-4" style="gap: 12px;">
-        <a href="/pathanamthitta/" class="card" style="padding: 16px 20px; text-align: center; height: auto; border-radius: 12px; border-color: rgba(6,78,59,0.15);">
-          <span style="font-weight: 700; color: var(--primary); font-size: 15px; display: block; margin-bottom: 4px;">Pathanamthitta</span>
-          <span style="color: var(--text-muted); font-size: 13px;">Solar · Plumber</span>
+        <a href="/pathanamthitta/" class="card" style="padding: 16px 20px; text-align: center; border-radius: 12px;">
+          <span style="font-weight: 800; color: var(--sk-emerald); font-size: 15px; display: block; margin-bottom: 4px;">Pathanamthitta</span>
+          <span style="color: var(--sk-ink-muted); font-size: 13px;">Thiruvalla · Adoor · Ranni</span>
         </a>
-        <a href="/kottayam/" class="card" style="padding: 16px 20px; text-align: center; height: auto; border-radius: 12px; border-color: rgba(6,78,59,0.15);">
-          <span style="font-weight: 700; color: var(--primary); font-size: 15px; display: block; margin-bottom: 4px;">Kottayam</span>
-          <span style="color: var(--text-muted); font-size: 13px;">Solar · Services</span>
+        <a href="/kottayam/" class="card" style="padding: 16px 20px; text-align: center; border-radius: 12px;">
+          <span style="font-weight: 800; color: var(--sk-emerald); font-size: 15px; display: block; margin-bottom: 4px;">Kottayam</span>
+          <span style="color: var(--sk-ink-muted); font-size: 13px;">Changanassery · Pala · Ettumanoor</span>
         </a>
-        <a href="/alappuzha/" class="card" style="padding: 16px 20px; text-align: center; height: auto; border-radius: 12px; border-color: rgba(6,78,59,0.15);">
-          <span style="font-weight: 700; color: var(--primary); font-size: 15px; display: block; margin-bottom: 4px;">Alappuzha</span>
-          <span style="color: var(--text-muted); font-size: 13px;">Solar · Services</span>
+        <a href="/alappuzha/" class="card" style="padding: 16px 20px; text-align: center; border-radius: 12px;">
+          <span style="font-weight: 800; color: var(--sk-emerald); font-size: 15px; display: block; margin-bottom: 4px;">Alappuzha</span>
+          <span style="color: var(--sk-ink-muted); font-size: 13px;">Chengannur · Cherthala · Kayamkulam</span>
         </a>
-        <a href="/kollam/" class="card" style="padding: 16px 20px; text-align: center; height: auto; border-radius: 12px; border-color: rgba(6,78,59,0.15);">
-          <span style="font-weight: 700; color: var(--primary); font-size: 15px; display: block; margin-bottom: 4px;">Kollam</span>
-          <span style="color: var(--text-muted); font-size: 13px;">Solar · Services</span>
+        <a href="/kollam/" class="card" style="padding: 16px 20px; text-align: center; border-radius: 12px;">
+          <span style="font-weight: 800; color: var(--sk-emerald); font-size: 15px; display: block; margin-bottom: 4px;">Kollam</span>
+          <span style="color: var(--sk-ink-muted); font-size: 13px;">Kottarakkara · Punalur · Karunagappally</span>
         </a>
       </div>
     </div>
@@ -190,73 +309,70 @@
   </div>
 </section>
 
-<!-- ================= BUSINESS CTA ================= -->
-  <!-- ================= FOR BUSINESS OWNERS ================= -->
-    <!-- ================= FOR BUSINESS OWNERS ================= -->
-  <section class="business-cta">
-    <div class="container">
-      <h2>Grow Your Business with ServeKerala.in</h2>
-      <p>
-        Get High-Quality Local Leads Directly to Your WhatsApp. No commission fees, no hidden charges. Just direct customer inquiries.
-      </p>
-      <a href="/list-your-business/?v=1.4" class="btn-accent">
-        Start Getting Leads Today
-      </a>
-    </div>
-  </section>
+<!-- ================= FOR BUSINESS OWNERS ================= -->
+<section class="business-cta">
+  <div class="container">
+    <h2>Grow Your Business with ServeKerala.in</h2>
+    <p>
+      Get High-Quality Local Leads Directly to Your WhatsApp. No commission fees, no hidden charges. Just direct customer inquiries.
+    </p>
+    <a href="/list-your-business/?v=1.4" class="btn-accent">
+      List Your Business Free
+    </a>
+  </div>
+</section>
 
 <!-- ================= FOOTER ================= -->
-  <!-- ================= FOOTER ================= -->
-    <!-- ================= FOOTER ================= -->
-  <footer class="site-footer">
-    <div class="container footer-grid">
-      <div class="footer-col brand-col">
-        <div class="footer-logo">ServeKerala<span>.in</span></div>
-        <p class="footer-tagline">
-          Kerala's premier local marketplace. Connecting you directly to verified local professionals without any middleman commission.
-        </p>
-        <div class="footer-badges">
-          <span class="trust-badge">✓ 100% Commission-Free</span>
-        </div>
-      </div>
-      
-      <div class="footer-col">
-        <h4>Explore Directory</h4>
-        <nav class="footer-links">
-          <a href="/">Home</a>
-          <a href="/services/">Browse Services</a>
-          <a href="/events/">Local Events</a>
-          <a href="/contact/">Get in Touch</a>
-        </nav>
-      </div>
-
-      <div class="footer-col">
-        <h4>Top Coverage</h4>
-        <nav class="footer-links">
-          <a href="/kottayam/">Kottayam</a>
-          <a href="/pathanamthitta/">Pathanamthitta</a>
-          <a href="/alappuzha/">Alappuzha</a>
-          <a href="/kollam/">Kollam</a>
-        </nav>
-      </div>
-
-      <div class="footer-col">
-        <h4>For Professionals</h4>
-        <p class="footer-cta-subtext">Are you a service provider? Register your business today to get high-quality WhatsApp leads.</p>
-        <a href="/list-your-business/?v=1.4" class="btn-footer-cta">List Your Business</a>
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-col brand-col">
+      <div class="footer-logo">ServeKerala<span>.in</span></div>
+      <p class="footer-tagline">
+        Kerala's trusted local services marketplace. Connecting you directly to verified local professionals without middleman commission.
+      </p>
+      <div class="footer-badges">
+        <span class="trust-badge">✓ 100% Commission-Free</span>
       </div>
     </div>
 
-    <div class="container footer-bottom">
-      <p>&copy; 2026 ServeKerala.in. All rights reserved.</p>
-      <nav class="footer-bottom-nav">
-        <a href="/privacy-policy/">Privacy Policy</a>
-        <a href="/terms/">Terms & Conditions</a>
-        <a href="/disclaimer/">Disclaimer</a>
-        <a href="/contact/">Contact Us</a>
+    <div class="footer-col">
+      <h4>Explore Directory</h4>
+      <nav class="footer-links">
+        <a href="/">Home</a>
+        <a href="/services/">Browse Services</a>
+        <a href="/request-service/">Request a Service</a>
+        <a href="/events/">Local Events</a>
+        <a href="/contact/">Get in Touch</a>
       </nav>
     </div>
-  </footer>
+
+    <div class="footer-col">
+      <h4>Top Coverage</h4>
+      <nav class="footer-links">
+        <a href="/kottayam/">Kottayam</a>
+        <a href="/pathanamthitta/">Pathanamthitta</a>
+        <a href="/alappuzha/">Alappuzha</a>
+        <a href="/kollam/">Kollam</a>
+      </nav>
+    </div>
+
+    <div class="footer-col">
+      <h4>For Professionals</h4>
+      <p class="footer-cta-subtext">Are you a service provider? Register your business today to get high-quality WhatsApp leads.</p>
+      <a href="/list-your-business/?v=1.4" class="btn-footer-cta">List Your Business</a>
+    </div>
+  </div>
+
+  <div class="container footer-bottom">
+    <p>&copy; 2026 ServeKerala.in. All rights reserved.</p>
+    <nav class="footer-bottom-nav">
+      <a href="/privacy-policy/">Privacy Policy</a>
+      <a href="/terms/">Terms &amp; Conditions</a>
+      <a href="/disclaimer/">Disclaimer</a>
+      <a href="/contact/">Contact Us</a>
+    </nav>
+  </div>
+</footer>
 
 </body>
 </html>

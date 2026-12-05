@@ -609,6 +609,7 @@ if (typeof firebase !== 'undefined') {
         if (eventsContainer) eventsContainer.style.display = 'none';
         if (leadsContainer) leadsContainer.style.display = 'block';
         loadCustomerLeads();
+        if (typeof loadServiceRequests === 'function') loadServiceRequests();
         return;
       } else if (leadsContainer) {
         leadsContainer.style.display = 'none';
@@ -808,10 +809,13 @@ if (typeof firebase !== 'undefined') {
       const pendingCount = allDocuments.filter(d => d.status === 'pending').length;
       const approvedCount = allDocuments.filter(d => d.status === 'approved').length;
       const rejectedCount = allDocuments.filter(d => d.status === 'rejected').length;
+      const verifCount = allDocuments.filter(d => d.verification_status === 'pending_review' || (d.verification_level && d.verification_level !== 'unverified')).length;
 
       if (countPendingSpan) countPendingSpan.textContent = pendingCount;
       if (countApprovedSpan) countApprovedSpan.textContent = approvedCount;
       if (countRejectedSpan) countRejectedSpan.textContent = rejectedCount;
+      const countVerifSpan = document.getElementById('count-verification-queue');
+      if (countVerifSpan) countVerifSpan.textContent = verifCount;
 
       // Smart status auto-selection:
       // If there are 0 pending items but there ARE approved items, and user hasn't manually clicked 'pending',
@@ -868,7 +872,9 @@ if (typeof firebase !== 'undefined') {
       // business_pages don't use a status workflow — show all of them
       const filtered = (activeCollection === 'business_pages'
         ? allDocuments
-        : allDocuments.filter(d => d.status === activeStatusTab)
+        : activeStatusTab === 'verification_queue'
+          ? allDocuments.filter(d => d.verification_status === 'pending_review' || (d.verification_status && d.verification_status !== 'unverified') || (d.verification_level && d.verification_level !== 'unverified'))
+          : allDocuments.filter(d => d.status === activeStatusTab)
       ).sort((a, b) => {
         const tA = a.createdAt?.seconds || 0;
         const tB = b.createdAt?.seconds || 0;
@@ -879,6 +885,8 @@ if (typeof firebase !== 'undefined') {
         let emptyMsg = 'No items found in this section.';
         if (activeCollection === 'business_pages') {
           emptyMsg = 'No listing pages yet. Click "+ Create New Listing Page" to add your first one.';
+        } else if (activeStatusTab === 'verification_queue') {
+          emptyMsg = '🛡️ No providers currently in the trust & verification queue.';
         } else if (activeStatusTab === 'pending') {
           emptyMsg = '🎉 No pending listings waiting for review. All items are approved or archived.';
         } else if (activeStatusTab === 'approved') {
@@ -955,9 +963,17 @@ if (typeof firebase !== 'undefined') {
           const catMatch = activeCategories.find(c => c.id === item.category);
           const categoryLabel = catMatch ? catMatch.name : item.category;
 
+          const verifBadgeHTML = (window.VerificationEngine && typeof window.VerificationEngine.renderBadge === 'function')
+            ? window.VerificationEngine.renderBadge(item, { showStatusText: true })
+            : '';
+          const verifBtnHTML = `<button type="button" class="btn-admin btn-verify-listing" data-id="${item.id}" style="background:#065f46; color:#fff; border:none; font-weight:700;">🛡️ Trust & Verify</button>`;
+
           card.innerHTML = `
-            <div class="admin-card-header">
-              <h4>${item.name}</h4>
+            <div class="admin-card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <h4 style="margin:0;">${item.name}</h4>
+                ${verifBadgeHTML}
+              </div>
               <span class="category-badge">${categoryLabel}</span>
             </div>
             <div class="admin-meta-grid">
@@ -975,6 +991,7 @@ if (typeof firebase !== 'undefined') {
               ${item.description ? item.description.replace(/\n/g, '<br>') : ''}
             </div>
             <div class="admin-actions">
+              ${verifBtnHTML}
               ${actionsHTML}
             </div>
           `;
@@ -1059,6 +1076,13 @@ if (typeof firebase !== 'undefined') {
           } else if (activeCollection === 'auto_mithram') {
             openEditAutoModal(id);
           }
+        });
+      });
+
+      listingsContainer.querySelectorAll('.btn-verify-listing').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          openAdminVerificationModal(id);
         });
       });
 
@@ -1211,6 +1235,165 @@ if (typeof firebase !== 'undefined') {
             console.error('Error updating details:', error);
             showDashboardStatus('Failed to save listing edits.', 'alert-error');
           });
+      });
+    }
+
+    // ==================== ADMIN VERIFICATION MODAL ====================
+    const verifModal = document.getElementById('admin-verification-modal');
+    const verifForm = document.getElementById('form-admin-grant-verification');
+    const btnCloseVerif = document.getElementById('btn-close-admin-verif');
+    const btnCancelVerif = document.getElementById('btn-cancel-admin-verif');
+    const btnRejectVerif = document.getElementById('btn-admin-verif-reject');
+    const btnRequestUpdateVerif = document.getElementById('btn-admin-verif-request-update');
+
+    function openAdminVerificationModal(id) {
+      const doc = allDocuments.find(d => d.id === id);
+      if (!doc || !verifModal) return;
+
+      document.getElementById('admin-verif-listing-id').value = id;
+      document.getElementById('admin-verif-name').textContent = doc.name || 'Listing';
+      document.getElementById('admin-verif-location').textContent = `${doc.district || ''} (${doc.towns || ''})`;
+      document.getElementById('admin-verif-phone').textContent = doc.phone || 'N/A';
+      document.getElementById('admin-verif-wa').textContent = doc.whatsapp || 'N/A';
+
+      // Current badge
+      const badgeContainer = document.getElementById('admin-verif-current-badge');
+      if (badgeContainer && window.VerificationEngine) {
+        badgeContainer.innerHTML = window.VerificationEngine.renderBadge(doc, { showStatusText: true });
+      }
+
+      // Completeness score
+      if (window.VerificationEngine) {
+        const c = window.VerificationEngine.calculateCompleteness(doc);
+        const scoreEl = document.getElementById('admin-verif-completeness-score');
+        const barEl = document.getElementById('admin-verif-completeness-bar');
+        if (scoreEl) scoreEl.textContent = `${c.score}% (${c.tier})`;
+        if (barEl) barEl.style.width = `${c.score}%`;
+      }
+
+      // Documentation evidence
+      const noDocsEl = document.getElementById('admin-verif-no-docs');
+      const docsContentEl = document.getElementById('admin-verif-docs-content');
+      const docs = doc.verification_docs;
+
+      if (docs && Object.keys(docs).length > 0) {
+        if (noDocsEl) noDocsEl.style.display = 'none';
+        if (docsContentEl) {
+          docsContentEl.style.display = 'block';
+          docsContentEl.innerHTML = `
+            <div><strong>Registration / License:</strong> ${docs.trade_license || docs.gstin || docs.msme_reg || 'Not provided'}</div>
+            <div><strong>Type of Proof:</strong> ${docs.proof_type || 'General'} | <strong>Operating Since:</strong> ${docs.operating_since || 'N/A'}</div>
+            ${docs.document_url ? `<div><strong>Document Link:</strong> <a href="${docs.document_url}" target="_blank" style="color:var(--primary);text-decoration:underline;">View Submitted Document</a></div>` : ''}
+            ${docs.notes ? `<div><strong>Owner Notes:</strong> ${docs.notes}</div>` : ''}
+            <div style="font-size:11.5px;color:#64748b;margin-top:4px;">Submitted: ${docs.submitted_at ? new Date(docs.submitted_at).toLocaleString('en-IN') : 'Recent'}</div>
+          `;
+        }
+      } else {
+        if (noDocsEl) noDocsEl.style.display = 'block';
+        if (docsContentEl) docsContentEl.style.display = 'none';
+      }
+
+      // Populate form fields
+      const levelSelect = document.getElementById('admin-verif-select-level');
+      if (levelSelect) levelSelect.value = doc.verification_level || 'unverified';
+
+      const expiryInput = document.getElementById('admin-verif-expiry');
+      if (expiryInput) {
+        if (doc.verification_expires_at) {
+          expiryInput.value = doc.verification_expires_at.slice(0, 10);
+        } else {
+          // Default to 1 year ahead
+          const nextYear = new Date();
+          nextYear.setFullYear(nextYear.getFullYear() + 1);
+          expiryInput.value = nextYear.toISOString().slice(0, 10);
+        }
+      }
+
+      const officerInput = document.getElementById('admin-verif-officer');
+      if (officerInput) officerInput.value = doc.verified_by || 'Admin';
+
+      const notesInput = document.getElementById('admin-verif-notes');
+      if (notesInput) notesInput.value = doc.verification_notes || '';
+
+      verifModal.style.display = 'flex';
+    }
+
+    function closeAdminVerificationModal() {
+      if (verifModal) verifModal.style.display = 'none';
+      if (verifForm) verifForm.reset();
+    }
+
+    if (btnCloseVerif) btnCloseVerif.addEventListener('click', closeAdminVerificationModal);
+    if (btnCancelVerif) btnCancelVerif.addEventListener('click', closeAdminVerificationModal);
+
+    if (verifForm) {
+      verifForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('admin-verif-listing-id').value;
+        const level = document.getElementById('admin-verif-select-level').value;
+        const expiry = document.getElementById('admin-verif-expiry').value;
+        const officer = document.getElementById('admin-verif-officer').value.trim();
+        const notes = document.getElementById('admin-verif-notes').value.trim();
+        const isVerified = level !== 'unverified';
+
+        db.collection('listings').doc(id).update({
+          verification_level: level,
+          verification_status: isVerified ? 'verified' : 'unverified',
+          verified_by: officer || 'Admin',
+          verification_notes: notes,
+          verification_expires_at: expiry || null,
+          business_verified_at: isVerified ? new Date().toISOString() : null,
+          phone_verified: level !== 'unverified',
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(() => {
+          closeAdminVerificationModal();
+          showDashboardStatus(`Verification level updated to "${level}" for listing.`, 'alert-success');
+        }).catch(err => {
+          console.error('Verification update failed:', err);
+          showDashboardStatus('Failed to update verification status.', 'alert-error');
+        });
+      });
+    }
+
+    if (btnRejectVerif) {
+      btnRejectVerif.addEventListener('click', () => {
+        const id = document.getElementById('admin-verif-listing-id').value;
+        const notes = document.getElementById('admin-verif-notes').value.trim();
+        if (!confirm('Are you sure you want to REJECT or REVOKE verification for this provider?')) return;
+
+        db.collection('listings').doc(id).update({
+          verification_level: 'unverified',
+          verification_status: 'rejected',
+          verification_notes: notes || 'Verification rejected by administrator.',
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(() => {
+          closeAdminVerificationModal();
+          showDashboardStatus('Verification rejected / revoked.', 'alert-success');
+        }).catch(err => {
+          console.error(err);
+          showDashboardStatus('Error rejecting verification.', 'alert-error');
+        });
+      });
+    }
+
+    if (btnRequestUpdateVerif) {
+      btnRequestUpdateVerif.addEventListener('click', () => {
+        const id = document.getElementById('admin-verif-listing-id').value;
+        const notes = document.getElementById('admin-verif-notes').value.trim();
+        const reason = prompt('Specify what additional documents/info the provider needs to submit:', notes || 'Please submit valid LSGD Trade License or GST certificate.');
+        if (!reason) return;
+
+        db.collection('listings').doc(id).update({
+          verification_status: 'update_requested',
+          verification_notes: reason,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(() => {
+          closeAdminVerificationModal();
+          showDashboardStatus('Requested additional evidence from provider.', 'alert-success');
+        }).catch(err => {
+          console.error(err);
+          showDashboardStatus('Error updating status.', 'alert-error');
+        });
       });
     }
 
@@ -4735,10 +4918,258 @@ ${whyHTML}
     }
   }
 
+  // ==================== PHASE 2C: CUSTOMER SERVICE REQUESTS MANAGER ====================
+  let cachedServiceRequests = [];
+  let cachedAllApprovedListings = [];
+
+  async function loadServiceRequests() {
+    const tbody = document.getElementById('admin-sr-tbody');
+    if (!tbody || !db) return;
+
+    tbody.innerHTML = '<tr><td colspan="7" style="padding: 24px; text-align: center; color: #64748b;">Fetching customer service requests...</td></tr>';
+
+    try {
+      // Load approved listings once for matching display
+      if (cachedAllApprovedListings.length === 0) {
+        const listSnap = await db.collection('listings').where('status', '==', 'approved').get();
+        listSnap.forEach(d => cachedAllApprovedListings.push({ id: d.id, ...d.data() }));
+      }
+
+      const snap = await db.collection('service_requests').get();
+      cachedServiceRequests = [];
+      const seenFingerprints = new Map();
+
+      snap.forEach(doc => {
+        const data = doc.data();
+        const fp = data.duplicateFingerprint || `${data.category}|${data.town}|${data.customerPhone}`;
+        const isDup = seenFingerprints.has(fp);
+        seenFingerprints.set(fp, (seenFingerprints.get(fp) || 0) + 1);
+        cachedServiceRequests.push({ id: doc.id, ...data, detectedDuplicate: isDup || data.isDuplicate });
+      });
+
+      cachedServiceRequests.sort((a, b) => {
+        const tA = a.createdAt?.seconds || (a.createdAt ? new Date(a.createdAt).getTime() / 1000 : 0);
+        const tB = b.createdAt?.seconds || (b.createdAt ? new Date(b.createdAt).getTime() / 1000 : 0);
+        return tB - tA;
+      });
+
+      // Update stats
+      const elTotal = document.getElementById('sr-stat-total');
+      const elNew = document.getElementById('sr-stat-new');
+      const elAssigned = document.getElementById('sr-stat-assigned');
+      const elCompleted = document.getElementById('sr-stat-completed');
+
+      if (elTotal) elTotal.textContent = cachedServiceRequests.length;
+      if (elNew) elNew.textContent = cachedServiceRequests.filter(r => r.status === 'new').length;
+      if (elAssigned) elAssigned.textContent = cachedServiceRequests.filter(r => r.status === 'assigned' || r.status === 'accepted' || r.status === 'contacted').length;
+      if (elCompleted) elCompleted.textContent = cachedServiceRequests.filter(r => r.status === 'completed').length;
+
+      renderServiceRequestsTable();
+    } catch (err) {
+      console.error('Error fetching service requests:', err);
+      tbody.innerHTML = '<tr><td colspan="7" style="padding: 20px; text-align: center; color: #dc2626;">Error loading service requests.</td></tr>';
+    }
+  }
+
+  function renderServiceRequestsTable() {
+    const tbody = document.getElementById('admin-sr-tbody');
+    if (!tbody) return;
+
+    const filterDist = document.getElementById('sr-filter-district')?.value || '';
+    const filterStatus = document.getElementById('sr-filter-status')?.value || '';
+
+    let list = cachedServiceRequests;
+    if (filterDist) list = list.filter(r => r.district === filterDist);
+    if (filterStatus) list = list.filter(r => r.status === filterStatus);
+
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="padding: 24px; text-align: center; color: #64748b;">No service requests match the current filter.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = '';
+
+    list.forEach(req => {
+      const dateStr = req.createdAt?.seconds
+        ? new Date(req.createdAt.seconds * 1000).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })
+        : 'Just now';
+
+      const assignedCount = (req.assignedProviderIds || []).length;
+      const matchedCount = (req.matchedProviderIds || []).length;
+
+      const statusBadgeMap = {
+        new: '<span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">🆕 New</span>',
+        assigned: '<span style="background:#dbeafe; color:#1e40af; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">📌 Assigned</span>',
+        accepted: '<span style="background:#dcfce7; color:#15803d; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">✅ Accepted</span>',
+        contacted: '<span style="background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">📞 Contacted</span>',
+        completed: '<span style="background:#f1f5f9; color:#334155; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">🎉 Completed</span>',
+        spam: '<span style="background:#fee2e2; color:#b91c1c; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">🚫 Spam</span>'
+      };
+
+      const tr = document.createElement('tr');
+      tr.style.borderBottom = '1px solid #e2e8f0';
+      tr.innerHTML = `
+        <td style="padding: 10px; vertical-align: top;">
+          <div style="font-family:monospace; font-weight:800; color:#064e3b; font-size:12px;">${req.referenceId || req.id}</div>
+          <div style="font-size:11.5px; color:#64748b;">${dateStr}</div>
+          ${req.detectedDuplicate ? '<span style="display:inline-block; margin-top:4px; background:#fee2e2; color:#b91c1c; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">⚠️ POSSIBLE DUPLICATE</span>' : ''}
+        </td>
+        <td style="padding: 10px; vertical-align: top;">
+          <div style="font-weight:700; color:#0f172a;">${req.customerName || '-'}</div>
+          <div style="font-size:12px; color:#047857; font-weight:600;">📞 ${req.customerPhone || '-'}</div>
+          <div style="font-size:11px; color:#64748b;">Consent: ${req.consentGiven ? '✅ Yes' : '❌ No'}</div>
+        </td>
+        <td style="padding: 10px; vertical-align: top;">
+          <div style="font-weight:700; color:#0f172a;">${req.category || '-'}</div>
+          <div style="font-size:12px; color:#475569;">📍 ${req.town || ''}, ${req.district || ''}</div>
+        </td>
+        <td style="padding: 10px; vertical-align: top; max-width: 240px;">
+          <div style="font-size:12.5px; color:#334155; line-height:1.4;">${(req.description || '').slice(0, 120)}${(req.description || '').length > 120 ? '...' : ''}</div>
+          ${req.preferredTime ? `<div style="font-size:11px; color:#64748b; margin-top:4px;">🕒 ${req.preferredTime}</div>` : ''}
+        </td>
+        <td style="padding: 10px; vertical-align: top;">
+          <div style="font-size:12px; font-weight:700; color:#0369a1;">Assigned: ${assignedCount}</div>
+          <div style="font-size:11px; color:#64748b;">Auto-matched: ${matchedCount}</div>
+        </td>
+        <td style="padding: 10px; vertical-align: top;">
+          ${statusBadgeMap[req.status] || statusBadgeMap.new}
+        </td>
+        <td style="padding: 10px; vertical-align: top; text-align: center;">
+          <button type="button" class="btn-admin btn-assign-sr" data-id="${req.id}" style="background:#065f46; color:#fff; border:none; font-weight:700; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px;">
+            🎯 Assign / Manage
+          </button>
+        </td>
+      `;
+
+      tr.querySelector('.btn-assign-sr').addEventListener('click', () => openAssignRequestModal(req.id));
+      tbody.appendChild(tr);
+    });
+  }
+
+  function openAssignRequestModal(reqId) {
+    const req = cachedServiceRequests.find(r => r.id === reqId);
+    const modal = document.getElementById('admin-assign-request-modal');
+    if (!req || !modal) return;
+
+    document.getElementById('assign-req-doc-id').value = req.id;
+    document.getElementById('assign-req-ref').textContent = req.referenceId || req.id;
+    document.getElementById('assign-req-status').value = req.status || 'new';
+    document.getElementById('assign-req-notes').value = req.adminNotes || '';
+
+    document.getElementById('assign-req-summary').innerHTML = `
+      <div><strong>Customer:</strong> ${req.customerName} (📞 ${req.customerPhone} / 💬 ${req.customerWhatsapp || req.customerPhone})</div>
+      <div><strong>Service &amp; Location:</strong> ${req.category} in ${req.town}, ${req.district}</div>
+      <div><strong>Requirement:</strong> ${req.description}</div>
+      <div><strong>Consent Recorded:</strong> ${req.consentTimestamp || 'Yes'}</div>
+    `;
+
+    // Populate matching / district providers list
+    const listContainer = document.getElementById('assign-req-providers-list');
+    const assignedIds = req.assignedProviderIds || [];
+    const matchedIds = req.matchedProviderIds || [];
+
+    const relevantProviders = cachedAllApprovedListings.filter(p =>
+      (p.district === req.district || matchedIds.includes(p.id) || assignedIds.includes(p.id))
+    ).sort((a, b) => {
+      const aMatch = matchedIds.includes(a.id) ? 1 : 0;
+      const bMatch = matchedIds.includes(b.id) ? 1 : 0;
+      return bMatch - aMatch;
+    });
+
+    if (relevantProviders.length === 0) {
+      listContainer.innerHTML = '<div style="color:#64748b; font-size:12.5px; padding:10px;">No approved providers found in this district yet.</div>';
+    } else {
+      listContainer.innerHTML = relevantProviders.map(p => {
+        const isChecked = assignedIds.includes(p.id) ? 'checked' : '';
+        const isMatched = matchedIds.includes(p.id) ? '<span style="background:#dcfce7; color:#15803d; font-size:10px; padding:1px 6px; border-radius:4px; font-weight:700;">AUTO-MATCH</span>' : '';
+        const ownerMail = (p.ownerEmail || p.email || '').toLowerCase().trim();
+        return `
+          <label style="display:flex; align-items:flex-start; gap:8px; padding:8px; border-bottom:1px solid #f1f5f9; cursor:pointer; font-size:12.5px;">
+            <input type="checkbox" class="sr-assign-checkbox" value="${p.id}" data-email="${ownerMail}" ${isChecked} style="margin-top:3px;">
+            <div style="flex:1;">
+              <div style="font-weight:700; color:#0f172a;">${p.name} ${isMatched}</div>
+              <div style="font-size:11.5px; color:#64748b;">${p.category} · ${p.towns || p.district} · Owner: <code>${ownerMail || 'No owner email linked'}</code></div>
+            </div>
+          </label>
+        `;
+      }).join('');
+    }
+
+    modal.style.display = 'flex';
+  }
+
+  function setupServiceRequestsHandlers() {
+    const btnRefresh = document.getElementById('btn-refresh-sr');
+    const filterDist = document.getElementById('sr-filter-district');
+    const filterStatus = document.getElementById('sr-filter-status');
+    const modal = document.getElementById('admin-assign-request-modal');
+    const btnClose = document.getElementById('btn-close-assign-req');
+    const btnCancel = document.getElementById('btn-cancel-assign-req');
+    const btnDelete = document.getElementById('btn-delete-sr');
+    const formAssign = document.getElementById('form-admin-assign-req');
+
+    if (btnRefresh) btnRefresh.addEventListener('click', loadServiceRequests);
+    if (filterDist) filterDist.addEventListener('change', renderServiceRequestsTable);
+    if (filterStatus) filterStatus.addEventListener('change', renderServiceRequestsTable);
+
+    const closeModal = () => { if (modal) modal.style.display = 'none'; };
+    if (btnClose) btnClose.addEventListener('click', closeModal);
+    if (btnCancel) btnCancel.addEventListener('click', closeModal);
+
+    if (formAssign) {
+      formAssign.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const docId = document.getElementById('assign-req-doc-id').value;
+        const status = document.getElementById('assign-req-status').value;
+        const adminNotes = document.getElementById('assign-req-notes').value.trim();
+
+        const selectedIds = [];
+        const selectedEmails = [];
+        document.querySelectorAll('.sr-assign-checkbox:checked').forEach(cb => {
+          selectedIds.push(cb.value);
+          const em = cb.getAttribute('data-email');
+          if (em && !selectedEmails.includes(em)) selectedEmails.push(em);
+        });
+
+        try {
+          await db.collection('service_requests').doc(docId).update({
+            assignedProviderIds: selectedIds,
+            assignedOwnerEmails: selectedEmails,
+            status: (selectedIds.length > 0 && status === 'new') ? 'assigned' : status,
+            adminNotes,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          closeModal();
+          showDashboardStatus(`Service request updated & assigned to ${selectedIds.length} provider(s).`, 'alert-success');
+          loadServiceRequests();
+        } catch (err) {
+          console.error('Error assigning service request:', err);
+          showDashboardStatus('Failed to update service request.', 'alert-error');
+        }
+      });
+    }
+
+    if (btnDelete) {
+      btnDelete.addEventListener('click', async () => {
+        const docId = document.getElementById('assign-req-doc-id').value;
+        if (!confirm('Permanently delete this spam/duplicate service request?')) return;
+        try {
+          await db.collection('service_requests').doc(docId).delete();
+          closeModal();
+          showDashboardStatus('Service request deleted.', 'alert-success');
+          loadServiceRequests();
+        } catch (err) {
+          console.error('Error deleting request:', err);
+        }
+      });
+    }
+  }
+
   // Safe dashboard auto-initialization across all execution contexts
   function startAdminApp() {
     initAdminDashboard();
     setupEventAndLeadBindings();
+    setupServiceRequestsHandlers();
     if (typeof loadDirectoryParameters === 'function') {
       loadDirectoryParameters().catch(e => console.warn('Directory params note:', e));
     }

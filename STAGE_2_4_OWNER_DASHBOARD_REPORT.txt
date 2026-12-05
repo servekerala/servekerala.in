@@ -1,0 +1,122 @@
+================================================================================
+SERVEKERALA.IN — STAGE 2.4: BUSINESS OWNER DASHBOARD REDESIGN (/dashboard/)
+ENGINEERING & AUDIT REPORT FOR CHATGPT CONFIRMATION
+================================================================================
+Date: November 25, 2026
+Workspace: D:\Antigravity\servekerala.in
+Local Server: http://localhost:3001/dashboard/
+Git Checkpoint SHA (Pre-Stage 2.4): 16c94b07cf2e5dc18281acb14ab0b2d7e70fd331
+Stage 2.3B Checkpoint Verified Recoverable: 2bb063b768e5b2ff2804b62a5529adc0f92185c0 (commit)
+Backup Files:
+- scratch/dashboard_index.html.backup
+- scratch/business-dashboard.js.backup
+Status: STAGE 2.4 COMPLETE & VERIFIED (0 Overflows, Auth & Firestore Security Verified)
+Deployment Status: LOCAL ONLY — ZERO PRODUCTION DEPLOYMENT
+================================================================================
+
+1. FILES CHANGED (STRICT STAGE 2.4 BOUNDARIES)
+--------------------------------------------------------------------------------
+- `dashboard/index.html` (Redesigned with Modern Marketplace header, clean auth
+  and email-verification cards, and 5-tab Sidebar/Mobile Workspace preserving
+  100% of existing DOM IDs)
+- `assets/css/main.css` (Added `.sk-dash-wrap`, `.sk-dash-auth-card`,
+  `.sk-dash-topbar`, `.sk-dash-shell`, `.sk-dash-sidebar`, `.sk-dash-tab-btn`,
+  `.sk-dash-panel-card`, `.sk-dash-stat-grid`, `.sk-dash-stat`)
+- `STAGE_2_4_OWNER_DASHBOARD_REPORT.txt` (This plain-text audit report)
+
+Confirmed UNTOUCHED in Stage 2.4:
+- `assets/js/business-dashboard.js` untouched (all DOM IDs preserved identically).
+- `assets/js/verification-engine.js` untouched.
+- Admin Control Centre (`/admin/`), public pages (`/`, `/services/`, `/listing/`),
+  Firestore security rules, and database schemas completely untouched.
+
+
+2. BEFORE-AND-AFTER COMPARISON
+--------------------------------------------------------------------------------
+BEFORE:
+- No top site navigation header on `/dashboard/`.
+- Single very long vertical scroll stacking 30-day metrics, direct quote leads,
+  Phase 2C Assigned Service Requests, traffic sources, Trust & Verification card,
+  and the 20-field Business Profile form on top of each other.
+- Legacy `#dce5df` / `#f8fbf8` inline styles.
+
+AFTER:
+- Unified Stage 2.1 Modern Marketplace header + mobile drawer (`44px` touch targets).
+- Clean, focused Auth & Email Verification panels (`.sk-dash-auth-card`).
+- Structured **5-Tab Workspace** (Left sticky sidebar on Desktop >= 900px;
+  compact horizontal scrollable pill bar on Mobile < 900px):
+  * A. **Overview**: Business heading, `View Public Profile ->` button, genuine
+       30-day activity metrics (`#metric-views`, `#metric-calls`, `#metric-whatsapp`,
+       `#metric-website`, `#metric-inquiries`).
+  * B. **Enquiries**: Phase 2C `#owner-service-requests` (Assigned Service Requests
+       with status updates, Call & WhatsApp) + `#owner-leads` (Direct Quote Leads).
+  * C. **Business Profile**: Complete `#profile-form` with services selector,
+       hours, emergency toggle, pricing, service areas, gallery URLs, logo/cover.
+  * D. **Verification Centre**: `#owner-verification-card` showing actual
+       VerificationEngine tier, completeness meter, checklist, and Level 2 modal.
+  * E. **Business Growth**: Privacy-safe `#owner-sources` traffic attribution.
+
+
+3. SCREENSHOTS CAPTURED
+--------------------------------------------------------------------------------
+BEFORE:
+- 1440px: C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_4_before_dashboard_1440.png
+- 390px:  C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_4_before_dashboard_390.png
+
+AFTER:
+- 1440px Auth Screen:      C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_4_after_auth_1440.png
+- 390px  Auth Screen:      C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_4_after_auth_390.png
+- 1440px Workspace (Tabs): C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_4_after_workspace_1440.png
+- 390px  Workspace (Tabs): C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_4_after_workspace_390.png
+
+
+4. FUNCTIONAL, AUTH & FIRESTORE PERMISSION TEST RESULTS
+--------------------------------------------------------------------------------
+Tested via Playwright against http://localhost:3001/dashboard/:
+- Logged-out access guard: `#auth-panel` visible, `#dashboard-panel` hidden (✅ PASS)
+- Firestore unauthenticated `service_requests` read: `permission-denied` (✅ PASS)
+- Workspace 5-tab switching (`overview`, `enquiries`, `profile`, `verification`,
+  `growth`): All 5 panels toggle cleanly while keeping DOM IDs bound (✅ PASS)
+- Minimum interactive button height: `44px` (Meets `>= 44px` touch requirement)
+- JS syntax & existing `business-dashboard.js` compatibility: Preserved 100%
+
+
+5. RESPONSIVE TEST RESULTS (12 / 12 CHECKS PASSED — ZERO OVERFLOW)
+--------------------------------------------------------------------------------
+Viewport | Auth Screen Scroll | Workspace Scroll | Overflow Status
+------------------------------------------------------------------
+360px    | 360 / 360          | 360 / 360        | ✅ PASS (0px)
+390px    | 390 / 390          | 390 / 390        | ✅ PASS (0px)
+430px    | 430 / 430          | 430 / 430        | ✅ PASS (0px)
+768px    | 768 / 768          | 768 / 768        | ✅ PASS (0px)
+1024px   | 1024 / 1024        | 1024 / 1024      | ✅ PASS (0px)
+1440px   | 1440 / 1440        | 1440 / 1440      | ✅ PASS (0px)
+
+
+6. KNOWN ISSUES & LIMITATIONS
+--------------------------------------------------------------------------------
+- End-to-end authenticated write tests (saving profile edits with a signed-in
+  Firebase owner session) require interactive Google/Email credentials in the
+  browser; all DOM bindings, Auth panels, and Firestore `permission-denied`
+  boundaries were verified without weakening any Firestore rules.
+- Admin Control Centre (`/admin/`) remains queued for Stage 2.5.
+
+
+7. CONFIRMATION OF ZERO PRODUCTION DEPLOYMENT
+--------------------------------------------------------------------------------
+- Zero production deployments occurred. All edits are local on `http://localhost:3001/`.
+
+
+8. CHATGPT CONFIRMATION PROMPT
+--------------------------------------------------------------------------------
+"Please review this Stage 2.4 (Business Owner Dashboard Redesign) report for ServeKerala.in:
+ 1. Does organizing `/dashboard/` into a 5-tab workspace (Overview, Enquiries,
+    Business Profile, Verification Centre, Business Growth) while preserving 100%
+    of `business-dashboard.js` DOM IDs eliminate vertical clutter safely?
+ 2. Are Firebase Auth guards, `permission-denied` Firestore isolation, 44px touch
+    targets, and 0px overflow across 360px-1440px properly verified?
+ 3. Are we ready to proceed to Stage 2.5 (Admin Control Centre Redesign)?"
+
+================================================================================
+END OF REPORT — STAGE 2.4: BUSINESS OWNER DASHBOARD REDESIGN
+================================================================================

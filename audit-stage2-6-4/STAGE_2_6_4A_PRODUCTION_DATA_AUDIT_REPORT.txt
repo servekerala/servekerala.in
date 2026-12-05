@@ -1,0 +1,45 @@
+================================================================================
+SERVEKERALA.IN - STAGE 2.6.4A
+READ-ONLY PRODUCTION FIRESTORE DATA AUDIT REPORT
+================================================================================
+Date: 2026-11-26 06:28 IST
+Firebase Project: servekerala2026
+Audit Status: BLOCKED / STOPPED (Missing Read-Only Credentials & firebase-admin)
+
+--------------------------------------------------------------------------------
+A. ENVIRONMENT & PREREQUISITE INSPECTION
+--------------------------------------------------------------------------------
+- Google Cloud CLI (`gcloud`): NOT INSTALLED
+- Application Default Credentials (`%APPDATA%\gcloud\application_default_credentials.json`): NOT FOUND
+- `GOOGLE_APPLICATION_CREDENTIALS`: NOT SET
+- Firebase CLI Auth (`npx firebase login:list`): No authorized accounts
+- `firebase-admin` npm package: NOT INSTALLED
+
+--------------------------------------------------------------------------------
+B. COLLECTION RESULTS (`listings` & `business_pages`)
+--------------------------------------------------------------------------------
+- NOT EXECUTED (Blocked: No read-only ADC/IAM credentials and `firebase-admin`
+  is not installed; Stage 2.6.4A requires stopping to request both before
+  connecting or installing).
+
+--------------------------------------------------------------------------------
+C. REQUIRED ACCESS & DEPENDENCY APPROVAL TO PROCEED
+--------------------------------------------------------------------------------
+1. Read-Only Credentials for `servekerala2026`:
+   - Provide/configure a dedicated read-only identity with IAM role
+     `roles/datastore.viewer` (Cloud Datastore Viewer) on project `servekerala2026`
+     via Google Application Default Credentials (`gcloud auth application-default login`
+     or `GOOGLE_APPLICATION_CREDENTIALS` pointing to a read-only credential
+     outside the repository).
+2. Dependency Approval:
+   - Approve installing `firebase-admin` as a local `devDependency`
+     (`npm install --save-dev firebase-admin`).
+
+--------------------------------------------------------------------------------
+D. VERIFICATION OF SAFETY CONSTRAINTS
+--------------------------------------------------------------------------------
+- Zero Firestore reads or writes executed against `servekerala2026`.
+- Zero files, rules, config, or packages modified.
+
+STOPPING HERE FOR FOUNDER CREDENTIAL SETUP AND DEPENDENCY APPROVAL.
+================================================================================

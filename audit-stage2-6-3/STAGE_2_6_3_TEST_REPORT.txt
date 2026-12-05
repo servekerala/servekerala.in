@@ -1,0 +1,80 @@
+================================================================================
+SERVEKERALA.IN - STAGE 2.6.3
+FIREBASE EMULATOR SETUP & SECURITY TESTING REPORT
+================================================================================
+Date: 2026-11-25
+Workspace: D:\Antigravity\servekerala.in
+Audit Folder: D:\Antigravity\servekerala.in\audit-stage2-6-3\
+Execution Status: NOT RUN (Blocked on missing Java 17, Firebase CLI & devDependencies)
+
+--------------------------------------------------------------------------------
+1. ENVIRONMENT INSPECTION & MISSING PREREQUISITES
+--------------------------------------------------------------------------------
+Observed Local Environment:
+- Node.js:      v24.13.1 (INSTALLED)
+- npm:          11.8.0   (INSTALLED)
+- Java JDK:     NOT INSTALLED (not in PATH or Program Files)
+- Firebase CLI: NOT INSTALLED (`firebase` command not found)
+- package.json: 10 lines, zero dependencies, no package-lock.json
+
+Missing Prerequisites Required to Execute Emulator Tests:
+1. Java 17 (Temurin/OpenJDK 17) - required by Firebase Firestore/Storage Emulators.
+2. Firebase CLI (`firebase-tools`) - required to start local emulators.
+3. npm `devDependencies` (`@firebase/rules-unit-testing`, `firebase`) - required
+   by `audit-stage2-6-3/test-security-rules-candidate.js`.
+   * Impact on repo: Adds `"devDependencies"` to `package.json` and generates
+     `package-lock.json`. Production runtime (`static HTML + CDN`) is unaffected.
+   * Per Stage 2.6.3 Section 2 ("Ask before installing new software or
+     dependencies"), NO software or npm packages were installed without approval.
+
+--------------------------------------------------------------------------------
+2. ISOLATED EMULATOR CONFIGURATION & TEST SUITE CREATED
+--------------------------------------------------------------------------------
+- Emulator Config: `audit-stage2-6-3/firebase.emulator.json`
+  * Test Project ID: `servekerala-security-test` (isolated from `servekerala2026`)
+  * Firestore Emulator: `127.0.0.1:8080` -> `../audit-stage2-6-2/firestore.rules.candidate`
+  * Storage Emulator:   `127.0.0.1:9199` -> `../audit-stage2-6-2/storage.rules.candidate`
+  * Emulator UI: disabled
+- Automated Test Script: `audit-stage2-6-3/test-security-rules-candidate.js`
+  * Covers 27 automated test cases across Anonymous, Customer, Owner A, Owner B,
+    Non-Admin, and Administrator identities, including all 18 matrix cases plus
+    negative payload, timestamp, extra-field, oversize, and bad-MIME-type tests.
+
+--------------------------------------------------------------------------------
+3. TEST EXECUTION & SYNTAX VALIDATION MATRIX
+--------------------------------------------------------------------------------
+- Candidate Rules Syntax Compilation: NOT RUN (requires Firebase Emulator / CLI)
+- Security Test Matrix (27 Cases):    NOT RUN (0 PASS, 0 FAIL, 27 NOT RUN)
+  * M00-PUBLIC-READ .. M18-ADMIN-APPROVE: NOT RUN
+
+--------------------------------------------------------------------------------
+4. REMAINING LIMITATIONS (RULES ALONE CANNOT ENFORCE)
+--------------------------------------------------------------------------------
+1. Write-volume rate limiting on `analytics_events`, `leads`, `service_requests`
+   requires Firebase App Check or a rate-limited backend endpoint.
+2. Public `ownerEmail` exposure on `listings` read and strict per-provider
+   key isolation inside `service_requests.providerResponses` require app/schema
+   changes (documented in Stage 2.6.2).
+3. `list-your-business/` (`assets/js/listing.js`) requires verified auth or
+   Cloudinary upload before deploying `storage.rules.candidate`.
+
+--------------------------------------------------------------------------------
+5. PRODUCTION SAFETY EVIDENCE
+--------------------------------------------------------------------------------
+- Active `firestore.rules` and `storage.rules`: UNMODIFIED.
+- Application HTML, CSS, JS: UNMODIFIED.
+- `package.json` / `package-lock.json`: UNMODIFIED.
+- No `firebase deploy` or production Firestore/Storage writes executed.
+
+--------------------------------------------------------------------------------
+6. COMMANDS TO RUN ONCE PREREQUISITES ARE APPROVED & INSTALLED
+--------------------------------------------------------------------------------
+1. Install Java 17:
+   winget install EclipseAdoptium.Temurin.17.JDK
+2. Install Firebase CLI & test devDependencies:
+   npm install --save-dev firebase-tools @firebase/rules-unit-testing firebase
+3. Run isolated emulator security suite:
+   npx firebase emulators:exec --config audit-stage2-6-3/firebase.emulator.json --project servekerala-security-test --only firestore,storage "node audit-stage2-6-3/test-security-rules-candidate.js"
+
+STOPPING HERE FOR FOUNDER APPROVAL BEFORE INSTALLING PREREQUISITES.
+================================================================================

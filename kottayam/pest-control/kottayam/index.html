@@ -21,12 +21,13 @@
   <!-- Google Fonts Preconnect & Main CSS -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="/assets/css/main.css?v=26.1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&display=swap">
+  <link rel="stylesheet" href="/assets/css/main.css?v=27.0">
   <script src="/assets/js/search.js?v=2.3" defer></script>
 
   <!-- Firebase SDKs -->
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js" defer></script>
 
   <!-- ================= GOOGLE TAG MANAGER ================= -->
   <script>
@@ -42,10 +43,79 @@
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "CollectionPage",
-  "name": "Pest Control Services in Kottayam",
-  "description": "Browse local pest control services in Kottayam. View available business profiles and contact providers directly.",
-  "url": "https://servekerala.in/kottayam/pest-control/kottayam/"
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      "name": "Pest Control Services in Kottayam",
+      "description": "Browse local pest control services in Kottayam. View available business profiles and contact providers directly.",
+      "url": "https://servekerala.in/kottayam/pest-control/kottayam/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://servekerala.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Kottayam Pest Controls",
+          "item": "https://servekerala.in/kottayam/pest-control/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Kottayam",
+          "item": "https://servekerala.in/kottayam/pest-control/kottayam/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How should I confirm a provider is right for my job?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Review the provider's profile and contact them directly to confirm service coverage, availability, pricing, and any qualifications needed for your job."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I contact a provider?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "When a listing is available, use its call or WhatsApp option to contact the business directly. If no listing appears yet, browse a nearby town or check back later."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do you charge any commission for booking?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No, ServeKerala is an open local lead marketplace. We do not charge customers or professionals any commission. You negotiate and pay the professional directly."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "name": "Pest Control Services in Kottayam",
+      "numberOfItems": 1,
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Fumitech Quarantine (INDIA) Pvt Ltd",
+          "url": "https://servekerala.in/listing/OIUPA9zL57vtadgNuFCZ/"
+        }
+      ]
+    }
+  ]
 }
 </script>
 </head>
@@ -61,13 +131,15 @@
 <!-- ================= HEADER ================= -->
 <header class="site-header">
   <div class="container">
-    <a href="/" class="logo" aria-label="ServeKerala.in Home"><img src="/assets/images/logo.png?v=2" alt="ServeKerala.in Logo" style="height: 45px; width: auto;"></a>
+    <a href="/" class="logo" aria-label="ServeKerala.in Home"><img src="/assets/images/logo.png?v=2" alt="ServeKerala.in Logo" width="45" height="45" style="height: 45px; width: auto;"></a>
     
     <nav class="main-nav">
       <a href="/">Home</a>
       <a href="/services/">Services</a>
-      <a href="/list-your-business/" class="nav-cta">List Your Business</a>
+      <a href="/request-service/">Request Service</a>
+      <a href="/events/">Events</a>
       <a href="/contact/">Contact</a>
+      <a href="/list-your-business/" class="nav-cta">List Your Business</a>
     </nav>
     <button class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation menu" aria-expanded="false">
       <span class="bar"></span><span class="bar"></span><span class="bar"></span>
@@ -77,12 +149,14 @@
 <div class="mobile-nav-overlay" id="mobile-nav-overlay"></div>
 <div class="mobile-nav-drawer" id="mobile-nav-drawer">
   <div class="mobile-nav-header">
-    <a href="/" class="mobile-nav-logo"><img src="/assets/images/logo.png?v=2" alt="ServeKerala.in Logo" style="height: 35px; width: auto;"></a>
-    <button class="mobile-nav-close" id="mobile-nav-close">&#10005;</button>
+    <a href="/" class="mobile-nav-logo"><img src="/assets/images/logo.png?v=2" alt="ServeKerala.in Logo" width="35" height="35" style="height: 35px; width: auto;"></a>
+    <button class="mobile-nav-close" id="mobile-nav-close" aria-label="Close navigation menu">&#10005;</button>
   </div>
   <div class="mobile-nav-links">
     <a href="/">🏠 Home</a>
     <a href="/services/">🔧 Services</a>
+    <a href="/request-service/">📝 Request Service</a>
+    <a href="/events/">🎉 Events</a>
     <a href="/contact/">📞 Contact</a>
     <a href="/list-your-business/" class="nav-cta">List Your Business</a>
   </div>
@@ -117,7 +191,7 @@
     </div>
 
     <div id="seo-listings-container" class="grid grid-3" style="margin-bottom: 40px;" aria-live="polite" aria-busy="true">
-      <p style="color: var(--text-muted);">Loading local listings...</p>
+      <div class="info-box" style="width: 100%;"><h3><a href="/listing/OIUPA9zL57vtadgNuFCZ/" style="color:inherit;text-decoration:none;">Fumitech Quarantine (INDIA) Pvt Ltd</a> <span class="verified-badge">Listed</span></h3><div class="provider-meta" style="margin-top: 12px; font-size: 14px; color: var(--text-main);"><div class="provider-meta-item"><strong>Location:</strong> Ettumanoor</div></div><div style="font-size: 14px; color: var(--text-muted); margin-top: 12px; line-height: 1.5; max-height: 80px; overflow: hidden;">Fumitech Quarantine (INDIA) Pvt Ltd is the premier choice for Quarantine Fumigation, Integrated Pest Management (IPM), Integrated Industrial Pest Risk Assessment and Management, An</div><div class="action-buttons" style="margin-top: 20px; display: flex; gap: 10px;"><a href="tel:8592044144" class="btn btn-primary" style="flex:1;text-align:center;">📞 Call</a><a href="https://wa.me/918139800143?text=Hello%20Fumitech%20Quarantine%20(INDIA)%20Pvt%20Ltd%2C%20I%20found%20your%20verified%20profile%20on%20ServeKerala.in%20for%20Pest%20Control%20in%20Kottayam." target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="flex:1;text-align:center;">💬 WhatsApp</a></div></div>
     </div>
 
     <!-- ================= SEO CONTENT SECTIONS ================= -->
@@ -152,7 +226,7 @@
         <div>
           <h3 style="font-size: 18px; font-weight: 700; color: var(--text-main); margin-bottom: 16px;">Other Services in Kottayam</h3>
           <ul style="list-style: none; padding: 0; line-height: 2;">
-            <li><a href="/kottayam/solar-installation/kottayam/" style="color: var(--primary); text-decoration: none;">➜ Solar Installation</a></li><li><a href="/kottayam/plumber/kottayam/" style="color: var(--primary); text-decoration: none;">➜ Plumber</a></li><li><a href="/kottayam/electrician/kottayam/" style="color: var(--primary); text-decoration: none;">➜ Electrician</a></li><li><a href="/kottayam/ac-service/kottayam/" style="color: var(--primary); text-decoration: none;">➜ AC Service</a></li><li><a href="/kottayam/cctv-installation/kottayam/" style="color: var(--primary); text-decoration: none;">➜ CCTV Installation</a></li><li><a href="/kottayam/home-cleaning/kottayam/" style="color: var(--primary); text-decoration: none;">➜ Home Cleaning</a></li><li><a href="/kottayam/water-purifier-service/kottayam/" style="color: var(--primary); text-decoration: none;">➜ Water Purifier Service</a></li>
+            <li><a href="/kottayam/solar-installation/kottayam/" style="color: var(--primary); text-decoration: none;">➜ Solar Installation</a></li><li><a href="/kottayam/plumber/kottayam/" style="color: var(--primary); text-decoration: none;">➜ Plumber</a></li><li><a href="/kottayam/electrician/kottayam/" style="color: var(--primary); text-decoration: none;">➜ Electrician</a></li><li><a href="/kottayam/ac-service/kottayam/" style="color: var(--primary); text-decoration: none;">➜ AC Service</a></li><li><a href="/kottayam/cctv-installation/kottayam/" style="color: var(--primary); text-decoration: none;">➜ CCTV Installation</a></li><li><a href="/kottayam/home-cleaning/kottayam/" style="color: var(--primary); text-decoration: none;">➜ Home Cleaning</a></li><li><a href="/kottayam/water-purifier-service/kottayam/" style="color: var(--primary); text-decoration: none;">➜ Water Purifier Service</a></li><li><a href="/kottayam/inverter-battery/kottayam/" style="color: var(--primary); text-decoration: none;">➜ Inverter & Battery</a></li>
           </ul>
         </div>
       </div>
@@ -229,6 +303,7 @@
 
 <!-- Fetch Listings Script -->
 <script>
+window.addEventListener('DOMContentLoaded', function() {
   const firebaseConfig = {
     apiKey: "AIzaSyCX0GVM7M09qd2b5FlgvETPzJL702MMpMc",
     authDomain: "servekerala2026.firebaseapp.com",
@@ -239,7 +314,10 @@
     measurementId: "G-P3J3NLRKDL"
   };
 
-  firebase.initializeApp(firebaseConfig);
+  if (typeof firebase === 'undefined') return;
+  if (firebase.apps.length === 0) {
+    firebase.initializeApp(firebaseConfig);
+  }
   const db = firebase.firestore();
 
   const container = document.getElementById('seo-listings-container');
@@ -278,7 +356,12 @@
         
         let actionsHTML = '';
         if (item.phone) actionsHTML += `<a href="tel:${item.phone.replace(/[^0-9+]/g, '')}" class="btn btn-primary" style="flex:1;text-align:center;">📞 Call</a>`;
-        if (item.whatsapp) actionsHTML += `<a href="https://wa.me/${item.whatsapp.replace(/[^0-9+]/g, '')}" target="_blank" class="btn btn-outline" style="flex:1;text-align:center;">💬 WhatsApp</a>`;
+        if (item.whatsapp) {
+          const waDigits = item.whatsapp.replace(/\D/g, '');
+          const waNum = waDigits.length === 10 ? `91${waDigits}` : waDigits;
+          const waMsg = encodeURIComponent(`Hello ${item.name || ''}, I found your verified profile on ServeKerala.in for ${serviceId} in ${townName || districtId}.`);
+          actionsHTML += `<a href="https://wa.me/${waNum}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="flex:1;text-align:center;">💬 WhatsApp</a>`;
+        }
 
         const card = document.createElement('div');
         card.className = 'info-box';
@@ -305,6 +388,7 @@
       container.setAttribute('aria-busy', 'false');
       container.innerHTML = '<div class="directory-empty-state" role="status"><h2>Listings could not be loaded</h2><p>Please refresh the page or try again shortly.</p></div>';
     });
+});
 </script>
 
 </body>

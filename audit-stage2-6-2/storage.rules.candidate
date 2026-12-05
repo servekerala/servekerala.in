@@ -1,0 +1,46 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // =========================================================================
+    // STAGE 2.6.2 CANDIDATE STORAGE RULES (PREPARATION ONLY - NOT DEPLOYED)
+    // Project: servekerala2026
+    // =========================================================================
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'servekerala.in@gmail.com';
+    }
+
+    function validProfileImage(maxBytes) {
+      return request.resource != null
+        && request.resource.size <= maxBytes
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
+    function isVerifiedOwner(ownerEmail) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == ownerEmail;
+    }
+
+    // Verified business owner profile images (owner-scoped)
+    match /business_profiles/{ownerEmail}/{filePath=**} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || isVerifiedOwner(ownerEmail))
+        && validProfileImage(5 * 1024 * 1024);
+      allow delete: if isAdmin() || isVerifiedOwner(ownerEmail);
+    }
+
+    // Fix [MEDIUM-5]: Remove unauthenticated uploads to legacy folders.
+    // Public reads preserved; writes restricted to verified users or admin.
+    match /{legacyFolder}/{filePath=**} {
+      allow read: if true;
+      allow create, update: if legacyFolder in ['logos', 'covers', 'gallery']
+        && (isAdmin() || (request.auth != null && request.auth.token.email_verified == true))
+        && validProfileImage(5 * 1024 * 1024);
+      allow delete: if isAdmin();
+    }
+  }
+}

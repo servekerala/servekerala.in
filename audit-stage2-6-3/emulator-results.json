@@ -1,0 +1,170 @@
+{
+  "projectId": "servekerala-security-test",
+  "total": 27,
+  "passed": 27,
+  "failed": 0,
+  "results": [
+    {
+      "id": "M00-PUBLIC-READ",
+      "desc": "Public can read approved listings",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M01-OWN-A-UPDATE-B",
+      "desc": "Owner A cannot update Owner B listing (even when public email matches)",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M02-OWN-A-READ-LEADS-B",
+      "desc": "Owner A cannot read Owner B leads or analytics",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M02B-OWN-A-READ-AE-B",
+      "desc": "Owner A cannot read Owner B analytics_events",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M03-OWN-A-READ-VR-B",
+      "desc": "Owner A cannot read Owner B verification_requests",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M04-NONADMIN-CMS",
+      "desc": "Non-admin cannot write cms_settings",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M04B-NONADMIN-SEO",
+      "desc": "Non-admin cannot write site_seo",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M05-NONADMIN-EVENT-UPD",
+      "desc": "Non-admin cannot approve/update events",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M05B-NONADMIN-EVENT-DEL",
+      "desc": "Non-admin cannot delete events",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M06-OWNER-SELF-VERIFY",
+      "desc": "Owner A cannot create listing with isVerified=true",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M07-VR-IMPERSONATE",
+      "desc": "Owner A cannot create verification_request for Owner B",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M08-AE-EXTRA-FIELD",
+      "desc": "Anonymous analytics_events with extra field denied",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M08B-AE-BAD-EVENT",
+      "desc": "Anonymous analytics_events with invalid event_name denied",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M08C-AE-BAD-TS",
+      "desc": "Anonymous analytics_events with fake timestamp denied",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M09-AE-VALID",
+      "desc": "Anonymous valid analytics_events submission succeeds",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M10-LEAD-EXTRA-FIELD",
+      "desc": "Anonymous lead with extra field denied",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M11-LEAD-VALID",
+      "desc": "Anonymous valid lead submission succeeds",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M12-CUST-READ-SR",
+      "desc": "Customer cannot read private service_requests",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M12B-ANON-SR-VALID",
+      "desc": "Anonymous valid service_requests submission succeeds",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M13-OWN-A-READ-SR-B",
+      "desc": "Owner A cannot read service_request assigned only to Owner B",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M14-OWN-A-DEL-B-RESP",
+      "desc": "Owner A cannot delete Owner B key in providerResponses",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M15-ANON-STORAGE-LOGO",
+      "desc": "Anonymous upload to logos/ denied",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M16-OWN-A-STORAGE-B",
+      "desc": "Owner A upload to Owner B business_profiles/ denied",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M16B-OWN-A-STORAGE-OVERSIZE",
+      "desc": "Owner A oversized (>5MB) upload denied",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M16C-OWN-A-STORAGE-BADTYPE",
+      "desc": "Owner A non-image upload denied",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M17-OWN-A-STORAGE-VALID",
+      "desc": "Owner A valid <=5MB webp upload succeeds",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "M18-ADMIN-APPROVE",
+      "desc": "Admin can approve events and update cms_settings",
+      "status": "PASS",
+      "detail": ""
+    }
+  ]
+}

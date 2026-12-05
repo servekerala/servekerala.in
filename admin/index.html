@@ -20,7 +20,7 @@
   <meta name="robots" content="noindex, nofollow" />
 
   <!-- Main CSS -->
-  <link rel="stylesheet" href="/assets/css/main.css?v=26.1">
+  <link rel="stylesheet" href="/assets/css/main.css?v=27.0">
 
   <!-- Firebase SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -28,6 +28,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="/assets/js/events-loader.js?v=1.0" defer></script>
+  <script src="/assets/js/verification-engine.js?v=2.0" defer></script>
   <script src="/assets/js/admin.js?v=28.1" defer></script>
   <script src="/assets/js/seo-tracker.js?v=3.7" defer></script>
 
@@ -217,96 +218,14 @@
     }
 
     .admin-menu-bar-container {
-      background: #f8fafc !important;
-      border: 1px solid #e2e8f0 !important;
-      border-radius: 6px !important;
-      padding: 2px !important;
-      margin-bottom: 0 !important;
-      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+      margin-bottom: 0;
     }
 
-    .admin-content-types {
-      display: flex !important;
-      flex-wrap: nowrap !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-      gap: 2px !important;
-      overflow-x: auto !important;
-      padding: 0 !important;
-      margin: 0 !important;
-      border: none !important;
-      scrollbar-width: none !important;
-      -ms-overflow-style: none !important;
-    }
-
-    .admin-content-types::-webkit-scrollbar {
-      display: none !important;
-      width: 0 !important;
-      height: 0 !important;
-    }
-
-    .admin-content-types .content-type-btn {
-      flex: 1 1 auto !important;
-      white-space: nowrap !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      gap: 3px !important;
-      padding: 3px 5px !important;
-      min-height: 24px !important;
-      height: 24px !important;
-      font-size: 10.5px !important;
-      font-weight: 600 !important;
-      color: #475569 !important;
-      background: transparent !important;
-      border: 1px solid transparent !important;
-      border-radius: 4px !important;
-      cursor: pointer !important;
-      transition: all 0.1s ease-in-out !important;
-      margin: 0 !important;
-      line-height: 1 !important;
-      user-select: none !important;
-      text-decoration: none !important;
-    }
-
-    .admin-content-types .content-type-btn * {
-      pointer-events: none !important;
-    }
-
-    .admin-content-types .content-type-btn:hover {
-      background: #ffffff !important;
-      color: #0f172a !important;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
-    }
-
-    .admin-content-types .content-type-btn.active {
-      background: #0B3B2C !important;
-      color: #ffffff !important;
-      border-color: #0B3B2C !important;
-      box-shadow: 0 1px 3px rgba(11, 59, 44, 0.25) !important;
-    }
-
-    .admin-content-types .content-type-btn .btn-badge {
-      background: #e2e8f0 !important;
-      color: #1e293b !important;
-      font-size: 9px !important;
-      font-weight: 700 !important;
-      padding: 1px 4px !important;
-      border-radius: 6px !important;
-      margin-left: 1px !important;
-      line-height: 1 !important;
-      display: inline-block !important;
-    }
-
-    .admin-content-types .content-type-btn.active .btn-badge {
-      background: rgba(255, 255, 255, 0.25) !important;
-      color: #ffffff !important;
-    }
-
-    /* Ultra-compact Click Summary (green banner) */
+    /* Clean Click Summary (emerald banner) */
     .admin-page #admin-click-summary {
-      min-height: auto !important;
-      height: auto !important;
+      padding: 10px 16px !important;
+      border-radius: 10px !important;
+      margin-bottom: 14px !important;
       padding: 4px 10px !important;
       margin-bottom: 5px !important;
       border-radius: 5px !important;
@@ -462,30 +381,30 @@
 
       <!-- 2. DASHBOARD INTERFACE (Hidden by default) -->
       <div id="dashboard-container" class="admin-dashboard">
-        <!-- Sticky Top Control Bar (Menu Bar excluded from scroll) -->
-        <div class="admin-sticky-header">
-          <!-- Content Type Tabs (Top Menu Bar) -->
+        <div class="sk-admin-shell">
+        <!-- Modern Left Sidebar (Desktop) / Horizontal Drawer (Mobile) -->
+        <aside class="sk-admin-sidebar admin-sticky-header">
           <div class="admin-menu-bar-container">
             <div class="admin-content-types">
               <button class="content-type-btn active" data-type="listings" title="Services Directory Moderation">
-                <span data-type="listings">🛠️</span> <span data-type="listings">Services</span>
+                <span data-type="listings">🛠️</span> <span data-type="listings">Business Listings</span>
               </button>
-              <button class="content-type-btn" data-type="customer_leads" title="Customer Leads">
-                <span data-type="customer_leads">🎯</span> <span data-type="customer_leads">Leads</span> <span
+              <button class="content-type-btn" data-type="customer_leads" title="Customer Leads & Service Requests">
+                <span data-type="customer_leads">🎯</span> <span data-type="customer_leads">Leads &amp; Requests</span> <span
                   class="btn-badge" id="count-leads" data-type="customer_leads">0</span>
               </button>
               <button class="content-type-btn" data-type="events" title="Events Moderation">
-                <span data-type="events">🎉</span> <span data-type="events">Events</span> <span class="btn-badge"
+                <span data-type="events">🎉</span> <span data-type="events">Events &amp; Offers</span> <span class="btn-badge"
                   id="count-events" data-type="events">0</span>
               </button>
               <button class="content-type-btn" data-type="business_pages" title="Business Listing Pages">
-                <span data-type="business_pages">📄</span> <span data-type="business_pages">Pages</span>
+                <span data-type="business_pages">📄</span> <span data-type="business_pages">Business Pages</span>
               </button>
               <button class="content-type-btn" data-type="kpi_dashboard" title="Executive Analytics & KPI Dashboard">
-                <span data-type="kpi_dashboard">📈</span> <span data-type="kpi_dashboard">KPIs</span>
+                <span data-type="kpi_dashboard">📈</span> <span data-type="kpi_dashboard">KPI Overview</span>
               </button>
               <button class="content-type-btn" data-type="page_generator" title="SEO Landing Page Generator">
-                <span data-type="page_generator">🚀</span> <span data-type="page_generator">Generator</span>
+                <span data-type="page_generator">🚀</span> <span data-type="page_generator">Page Generator</span>
               </button>
               <button class="content-type-btn" data-type="category_settings" title="Category Settings">
                 <span data-type="category_settings">🏷️</span> <span data-type="category_settings">Categories</span>
@@ -494,20 +413,23 @@
                 <span data-type="location_settings">📍</span> <span data-type="location_settings">Locations</span>
               </button>
               <button class="content-type-btn" data-type="seo_settings" title="SEO Metadata Settings">
-                <span data-type="seo_settings">🔍</span> <span data-type="seo_settings">SEO</span>
+                <span data-type="seo_settings">🔍</span> <span data-type="seo_settings">SEO &amp; Growth</span>
               </button>
               <button class="content-type-btn" data-type="cms_settings" title="CMS & Platform Settings">
-                <span data-type="cms_settings">⚙️</span> <span data-type="cms_settings">Settings</span>
+                <span data-type="cms_settings">⚙️</span> <span data-type="cms_settings">Admin Settings</span>
               </button>
             </div>
           </div>
-        </div>
+        </aside>
+
+        <div class="sk-admin-main">
 
         <!-- Status Tabs -->
         <div id="admin-status-tabs" class="admin-tabs">
           <button class="admin-tab-btn active" data-status="pending">Pending Review (<span
               id="count-pending">0</span>)</button>
           <button class="admin-tab-btn" data-status="approved">Approved (<span id="count-approved">0</span>)</button>
+          <button class="admin-tab-btn" data-status="verification_queue" style="background:#f0fdf4; border-color:#86efac; color:#15803d; font-weight:700;">🛡️ Verification Queue (<span id="count-verification-queue">0</span>)</button>
           <button class="admin-tab-btn" data-status="rejected">Archived (<span id="count-rejected">0</span>)</button>
         </div>
 
@@ -636,6 +558,80 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+
+          <!-- PHASE 2C: CUSTOMER SERVICE REQUESTS MANAGEMENT -->
+          <div id="admin-service-requests-panel" style="margin-top: 36px; padding-top: 28px; border-top: 2px dashed #cbd5e1;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;">
+              <div>
+                <h3 style="font-size: 20px; color: #064e3b; margin: 0 0 4px 0; font-weight: 800;">📝 Customer Service Requests (Phase 2C)</h3>
+                <p style="color: var(--text-muted); font-size: 13.5px; margin: 0;">Incoming open requirements submitted via /request-service/. Review, detect spam, and assign to verified providers.</p>
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <select id="sr-filter-district" style="padding: 7px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13px;">
+                  <option value="">All Districts</option>
+                  <option value="Pathanamthitta">Pathanamthitta</option>
+                  <option value="Kottayam">Kottayam</option>
+                  <option value="Alappuzha">Alappuzha</option>
+                  <option value="Kollam">Kollam</option>
+                  <option value="Ernakulam">Ernakulam</option>
+                  <option value="Thiruvananthapuram">Thiruvananthapuram</option>
+                  <option value="Thrissur">Thrissur</option>
+                  <option value="Kozhikode">Kozhikode</option>
+                </select>
+                <select id="sr-filter-status" style="padding: 7px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13px; font-weight: 600;">
+                  <option value="">All Statuses</option>
+                  <option value="new">🆕 New</option>
+                  <option value="assigned">📌 Assigned</option>
+                  <option value="accepted">✅ Accepted</option>
+                  <option value="contacted">📞 Contacted</option>
+                  <option value="completed">🎉 Completed</option>
+                  <option value="spam">🚫 Spam / Duplicate</option>
+                </select>
+                <button type="button" id="btn-refresh-sr" class="btn btn-outline" style="padding: 7px 14px; font-size: 13px;">🔄 Refresh Requests</button>
+              </div>
+            </div>
+
+            <!-- Summary Stats Row -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 18px;">
+              <div style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 12px; border-radius: 8px; text-align: center;">
+                <div id="sr-stat-total" style="font-size: 22px; font-weight: 900; color: #064e3b;">0</div>
+                <div style="font-size: 11.5px; font-weight: 700; color: #15803d;">Total Requests</div>
+              </div>
+              <div style="background: #fffbeb; border: 1px solid #fde68a; padding: 12px; border-radius: 8px; text-align: center;">
+                <div id="sr-stat-new" style="font-size: 22px; font-weight: 900; color: #b45309;">0</div>
+                <div style="font-size: 11.5px; font-weight: 700; color: #d97706;">New / Unassigned</div>
+              </div>
+              <div style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 12px; border-radius: 8px; text-align: center;">
+                <div id="sr-stat-assigned" style="font-size: 22px; font-weight: 900; color: #1d4ed8;">0</div>
+                <div style="font-size: 11.5px; font-weight: 700; color: #2563eb;">Assigned</div>
+              </div>
+              <div style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px; border-radius: 8px; text-align: center;">
+                <div id="sr-stat-completed" style="font-size: 22px; font-weight: 900; color: #334155;">0</div>
+                <div style="font-size: 11.5px; font-weight: 700; color: #475569;">Completed</div>
+              </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+                <thead>
+                  <tr style="background: #f8fafc; border-bottom: 2px solid #cbd5e1; color: #475569;">
+                    <th style="padding: 10px;">Ref ID &amp; Date</th>
+                    <th style="padding: 10px;">Customer &amp; Consent</th>
+                    <th style="padding: 10px;">Service &amp; Location</th>
+                    <th style="padding: 10px;">Requirement</th>
+                    <th style="padding: 10px;">Matched / Assigned</th>
+                    <th style="padding: 10px;">Status</th>
+                    <th style="padding: 10px; text-align: center;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-sr-tbody">
+                  <tr>
+                    <td colspan="7" style="padding: 24px; text-align: center; color: #64748b;">Loading service requests...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -1520,6 +1516,8 @@
 
     </div>
 
+        </div><!-- /.sk-admin-main -->
+        </div><!-- /.sk-admin-shell -->
     </div>
 
     </div>
@@ -2288,6 +2286,157 @@
           <button type="submit" class="btn btn-primary" style="padding: 8px 20px;">Save Changes</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ================= ADMIN VERIFICATION & TRUST MODAL ================= -->
+  <div id="admin-verification-modal" class="modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; backdrop-filter:blur(3px); align-items:center; justify-content:center; overflow-y:auto; padding:20px;">
+    <div class="modal-content" style="background:#fff; border-radius:12px; width:100%; max-width:680px; box-shadow:0 20px 40px rgba(0,0,0,0.2); overflow:hidden; border:1px solid #cbd5e1; margin:auto;">
+      <div style="background:linear-gradient(135deg, #064e3b, #047857); padding:18px 24px; color:#fff; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h3 style="margin:0; font-size:18px; font-weight:800; display:flex; align-items:center; gap:8px;">
+            <span>🛡️</span> <span>Provider Trust & Verification Review</span>
+          </h3>
+          <p style="margin:4px 0 0; font-size:12.5px; opacity:0.85;">Level 1 Phone · Level 2 Business Checked · Level 3 Established Pro</p>
+        </div>
+        <button type="button" id="btn-close-admin-verif" style="background:none; border:none; font-size:24px; color:#fff; cursor:pointer; line-height:1;">&times;</button>
+      </div>
+
+      <div style="padding:24px; max-height:calc(85vh - 120px); overflow-y:auto;">
+        <!-- Listing Info Header -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+            <div>
+              <h4 id="admin-verif-name" style="margin:0 0 6px; font-size:16px; color:#0f172a; font-weight:800;">-</h4>
+              <div style="display:flex; gap:10px; font-size:12.5px; color:#64748b; flex-wrap:wrap;">
+                <span>📍 <strong id="admin-verif-location">-</strong></span>
+                <span>📞 <strong id="admin-verif-phone">-</strong></span>
+                <span>💬 <strong id="admin-verif-wa">-</strong></span>
+              </div>
+            </div>
+            <div id="admin-verif-current-badge"></div>
+          </div>
+
+          <!-- Completeness Bar in Admin Modal -->
+          <div style="margin-top:14px; padding-top:12px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:12.5px; font-weight:700; color:#334155;">Profile Completeness:</span>
+            <span id="admin-verif-completeness-score" style="font-size:13px; font-weight:800; color:#047857;">0%</span>
+          </div>
+          <div style="background:#e2e8f0; border-radius:99px; height:6px; overflow:hidden; margin-top:6px;">
+            <div id="admin-verif-completeness-bar" style="background:#059669; width:0%; height:100%; transition:width 0.3s ease;"></div>
+          </div>
+        </div>
+
+        <!-- Submitted Documentation Evidence -->
+        <div style="margin-bottom:20px;">
+          <h5 style="font-size:13.5px; font-weight:800; color:#0f172a; margin:0 0 10px; text-transform:uppercase; letter-spacing:0.03em;">📄 Submitted Verification Evidence</h5>
+          <div id="admin-verif-docs-card" style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:14px; font-size:13px; color:#334155;">
+            <div id="admin-verif-no-docs" style="color:#64748b; font-style:italic;">No documentary evidence submitted by business owner yet.</div>
+            <div id="admin-verif-docs-content" style="display:none; line-height:1.7;"></div>
+          </div>
+        </div>
+
+        <!-- Form for Admin Action -->
+        <form id="form-admin-grant-verification">
+          <input type="hidden" id="admin-verif-listing-id" />
+
+          <div style="margin-bottom:16px;">
+            <label style="display:block; font-size:13px; font-weight:700; color:#334155; margin-bottom:6px;">Set Verification Tier</label>
+            <select id="admin-verif-select-level" style="width:100%; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:6px; font-size:13.5px; font-weight:600; color:#0f172a; background:#fff;">
+              <option value="unverified">⚪ Level 0 – Unverified (Basic Directory Listing)</option>
+              <option value="level1_phone">📱 Level 1 – Phone Verified (Mobile / WhatsApp Confirmed)</option>
+              <option value="level2_business">🛡️ Level 2 – Business Verified (Govt Reg / Trade License Checked)</option>
+              <option value="level3_established">⭐ Level 3 – Established Provider (Verified + High Completeness & Track Record)</option>
+            </select>
+            <p style="font-size:11.5px; color:#64748b; margin:6px 0 0;">Never grant Level 2 or 3 without verified documents or genuine track record.</p>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+            <div>
+              <label style="display:block; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:6px;">Verification Expiry Date</label>
+              <input type="date" id="admin-verif-expiry" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:6px; font-size:13px;" />
+              <small style="font-size:11px; color:#64748b;">Typically 1 year from approval.</small>
+            </div>
+            <div>
+              <label style="display:block; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:6px;">Verified By (Admin Initials)</label>
+              <input type="text" id="admin-verif-officer" placeholder="e.g. Admin / SK-Audit" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:6px; font-size:13px;" />
+            </div>
+          </div>
+
+          <div style="margin-bottom:20px;">
+            <label style="display:block; font-size:12.5px; font-weight:700; color:#334155; margin-bottom:6px;">Audit Notes & Verification Log</label>
+            <textarea id="admin-verif-notes" rows="3" placeholder="e.g. LSGD Trade License #TL-2025-481 verified via Kerala LSG Portal. Phone active on WhatsApp." style="width:100%; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:6px; font-size:13px; font-family:inherit;"></textarea>
+          </div>
+
+          <!-- Action Buttons -->
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid #e2e8f0; padding-top:18px; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px;">
+              <button type="button" id="btn-admin-verif-reject" style="background:#fee2e2; border:1px solid #fca5a5; color:#b91c1c; font-size:12.5px; font-weight:700; padding:8px 14px; border-radius:6px; cursor:pointer;">
+                ✕ Reject / Revoke
+              </button>
+              <button type="button" id="btn-admin-verif-request-update" style="background:#fef3c7; border:1px solid #fcd34d; color:#92400e; font-size:12.5px; font-weight:700; padding:8px 14px; border-radius:6px; cursor:pointer;">
+                ⚠️ Request More Evidence
+              </button>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" id="btn-cancel-admin-verif" class="btn btn-outline" style="padding:8px 16px; font-size:13px;">Cancel</button>
+              <button type="submit" class="btn btn-primary" style="background:#065f46; border-color:#065f46; font-size:13px; font-weight:700; padding:8px 20px;">
+                💾 Save Verification Status
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ADMIN ASSIGN SERVICE REQUEST MODAL ================= -->
+  <div id="admin-assign-request-modal" class="modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; backdrop-filter:blur(3px); align-items:center; justify-content:center; overflow-y:auto; padding:20px;">
+    <div class="modal-content" style="background:#fff; border-radius:12px; width:100%; max-width:640px; box-shadow:0 20px 40px rgba(0,0,0,0.2); overflow:hidden; border:1px solid #cbd5e1; margin:auto;">
+      <div style="background:linear-gradient(135deg, #064e3b, #047857); padding:18px 24px; color:#fff; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h3 style="margin:0; font-size:18px; font-weight:800;">🎯 Assign Service Request to Providers</h3>
+          <p id="assign-req-ref" style="margin:4px 0 0; font-size:12.5px; opacity:0.85; font-family:monospace;">SK-REQ-XXXX</p>
+        </div>
+        <button type="button" id="btn-close-assign-req" style="background:none; border:none; font-size:24px; color:#fff; cursor:pointer; line-height:1;">&times;</button>
+      </div>
+
+      <div style="padding:24px; max-height:calc(85vh - 120px); overflow-y:auto;">
+        <div id="assign-req-summary" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; font-size:13px; color:#334155; margin-bottom:18px; line-height:1.6;"></div>
+
+        <form id="form-admin-assign-req">
+          <input type="hidden" id="assign-req-doc-id" />
+
+          <div style="margin-bottom:16px;">
+            <label style="display:block; font-size:13px; font-weight:700; color:#0f172a; margin-bottom:8px;">Select Providers to Grant Access (Only Verified Owners with Email Accounts Can View):</label>
+            <div id="assign-req-providers-list" style="max-height:220px; overflow-y:auto; border:1px solid #cbd5e1; border-radius:8px; padding:10px; background:#fff;"></div>
+            <p style="font-size:11.5px; color:#64748b; margin:6px 0 0;">Providers receive access in their Owner Dashboard immediately upon assignment.</p>
+          </div>
+
+          <div style="margin-bottom:16px;">
+            <label style="display:block; font-size:13px; font-weight:700; color:#334155; margin-bottom:6px;">Request Status</label>
+            <select id="assign-req-status" style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:6px; font-size:13px;">
+              <option value="new">🆕 New (Unassigned)</option>
+              <option value="assigned">📌 Assigned to Providers</option>
+              <option value="completed">🎉 Completed</option>
+              <option value="spam">🚫 Mark as Spam / Duplicate</option>
+            </select>
+          </div>
+
+          <div style="margin-bottom:18px;">
+            <label style="display:block; font-size:13px; font-weight:700; color:#334155; margin-bottom:6px;">Admin Notes</label>
+            <textarea id="assign-req-notes" rows="2" placeholder="Internal notes on matching or follow-up..." style="width:100%; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:6px; font-size:13px; font-family:inherit;"></textarea>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid #e2e8f0; padding-top:16px;">
+            <button type="button" id="btn-delete-sr" style="background:#fee2e2; border:1px solid #fca5a5; color:#b91c1c; font-size:12.5px; font-weight:700; padding:8px 14px; border-radius:6px; cursor:pointer;">🗑 Delete Spam</button>
+            <div style="display:flex; gap:8px;">
+              <button type="button" id="btn-cancel-assign-req" class="btn btn-outline" style="padding:8px 16px; font-size:13px;">Cancel</button>
+              <button type="submit" class="btn btn-primary" style="background:#065f46; border-color:#065f46; font-size:13px; font-weight:700; padding:8px 20px;">💾 Save Assignment</button>
+            </div>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 

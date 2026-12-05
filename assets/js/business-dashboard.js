@@ -35,7 +35,9 @@
     name: 'profile-name', shortDescription: 'profile-short', description: 'profile-description',
     servicesOffered: 'profile-services', towns: 'profile-towns', phone: 'profile-phone',
     whatsapp: 'profile-whatsapp', website: 'profile-website', address: 'profile-address',
-    whyChooseUs: 'profile-why', seoTitle: 'profile-seo-title', seoDescription: 'profile-seo-description'
+    whyChooseUs: 'profile-why', seoTitle: 'profile-seo-title', seoDescription: 'profile-seo-description',
+    working_hours: 'profile-working-hours', indicative_pricing: 'profile-indicative-pricing',
+    service_areas: 'profile-service-areas'
   };
 
   function showStatus(target, message, error = false) {
@@ -89,6 +91,29 @@
       document.querySelectorAll('[data-auth-mode]').forEach(button => button.disabled = false);
     }
   });
+  $('google-signin').addEventListener('click', async () => {
+    if (!firebaseReady) return showStatus('auth-status', friendlyError({}), true);
+    const button = $('google-signin');
+    button.disabled = true;
+    showStatus('auth-status', 'Connecting to Google…');
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({prompt: 'select_account'});
+    try {
+      const useRedirect = window.matchMedia('(max-width: 700px)').matches;
+      if (useRedirect) await auth.signInWithRedirect(provider);
+      else await auth.signInWithPopup(provider);
+    } catch (error) {
+      let message = error.message || 'Google sign-in failed. Please try again.';
+      if (error.code === 'auth/operation-not-allowed') message = 'Google sign-in is not enabled for ServeKerala yet. Enable Google in Firebase Authentication settings, then try again.';
+      else if (error.code === 'auth/unauthorized-domain') message = 'This website domain is not authorized for sign-in. Add servekerala.in and www.servekerala.in in Firebase Authentication settings.';
+      else if (error.code === 'auth/account-exists-with-different-credential') message = 'An account with this email already uses another sign-in method. Sign in with that method first, then ask us to link Google sign-in.';
+      else if (error.code === 'auth/popup-blocked') message = 'Your browser blocked the Google sign-in window. Allow pop-ups for ServeKerala and try again.';
+      else if (error.code === 'auth/popup-closed-by-user') message = 'Google sign-in was cancelled.';
+      showStatus('auth-status', message, true);
+    } finally {
+      button.disabled = false;
+    }
+  });
   $('reset-password').addEventListener('click', async () => {
     if (!firebaseReady) return showStatus('auth-status', friendlyError({}), true);
     const email = $('owner-email').value.trim().toLowerCase();
@@ -101,7 +126,13 @@
     catch (error) { showStatus('verify-status', friendlyError(error), true); }
   });
   $('refresh-verification').addEventListener('click', async () => {
-    try { await auth.currentUser.reload(); if (auth.currentUser.emailVerified) await auth.currentUser.getIdToken(true); else return showStatus('verify-status', 'Email is not verified yet. Open the verification link, then try again.'); }
+    try {
+      await auth.currentUser.reload();
+      if (auth.currentUser.emailVerified) {
+        await auth.currentUser.getIdToken(true);
+        continueToReturnPage();
+      } else return showStatus('verify-status', 'Email is not verified yet. Open the verification link, then try again.');
+    }
     catch (error) { return showStatus('verify-status', friendlyError(error), true); }
   });
   $('verify-signout').addEventListener('click', () => auth.signOut());
@@ -109,6 +140,7 @@
 
   auth.onAuthStateChanged(async user => {
     if (!user) { setPanel('auth'); return; }
+    if (user.emailVerified && continueToReturnPage()) return;
     $('signed-in-email').textContent = `Signed in as ${user.email}`;
     if (!user.emailVerified) {
       $('verify-email').textContent = user.email || '';
@@ -119,6 +151,13 @@
     await loadServiceCatalog();
     await loadProfiles(user);
   });
+
+  function continueToReturnPage() {
+    const returnTo = new URLSearchParams(window.location.search).get('returnTo');
+    if (returnTo !== '/list-your-business/') return false;
+    window.location.replace(returnTo);
+    return true;
+  }
 
   async function loadServiceCatalog() {
     serviceCatalogReady = false;
@@ -204,7 +243,7 @@
       ownedByEmail[1].forEach(doc => found.set(`business_pages/${doc.id}`, {id: doc.id, collection: 'business_pages', data: doc.data()}));
       profiles = Array.from(found.values());
       if (!profiles.length) {
-        showStatus('dashboard-status', 'We could not find an approved listing linked to this verified email. Contact ServeKerala support and include your business name.');
+        showStatus('dashboard-status', 'No business listing is linked to this account yet. Submit your listing and we’ll show its review status here.');
         return;
       }
       showStatus('dashboard-status', `${profiles.length} profile${profiles.length === 1 ? '' : 's'} linked to your account.`);
@@ -216,7 +255,8 @@
         title.textContent = profile.data.name || 'Business profile';
         const meta = document.createElement('div');
         meta.className = 'owner-small';
-        meta.textContent = `${profile.data.category || 'Local business'} · ${profile.data.district || 'Kerala'} · ${profile.collection === 'business_pages' ? 'Business profile' : 'Service listing'}`;
+        const reviewStatus = profile.data.status === 'pending' ? 'Application under review' : (profile.data.status === 'approved' ? 'Published' : (profile.data.status || 'Profile'));
+        meta.textContent = `${profile.data.category || 'Local business'} · ${profile.data.district || 'Kerala'} · ${profile.collection === 'business_pages' ? 'Business profile' : 'Service listing'} · ${reviewStatus}`;
         details.append(title, meta);
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'btn btn-primary'; button.textContent = 'Manage profile';
@@ -253,6 +293,50 @@
     setImagePreview('cover', selected.data.coverImage?.url || '');
     $('profile-logo-status').textContent = '';
     $('profile-cover-status').textContent = '';
+    if ($('profile-emergency-24x7')) $('profile-emergency-24x7').checked = Boolean(selected.data.emergency_24x7);
+    if ($('profile-gallery-urls')) $('profile-gallery-urls').value = Array.isArray(selected.data.photos) ? selected.data.photos.join('\n') : (selected.data.photos || '');
+
+    // Phase 2A: Render Verification Status & Completeness Meter
+    if (window.VerificationEngine) {
+      const comp = window.VerificationEngine.calculateCompleteness(selected.data);
+      if ($('owner-completeness-score')) $('owner-completeness-score').textContent = `${comp.score}%`;
+      if ($('owner-completeness-bar')) {
+        $('owner-completeness-bar').style.width = `${comp.score}%`;
+        $('owner-completeness-bar').style.background = comp.score >= 80 ? '#10b981' : (comp.score >= 50 ? '#f59e0b' : '#ef4444');
+      }
+
+      const checklistEl = $('owner-completeness-checklist');
+      if (checklistEl) {
+        checklistEl.replaceChildren();
+        comp.checklist.forEach(item => {
+          const div = document.createElement('div');
+          div.style.color = item.done ? '#15803d' : '#64748b';
+          div.innerHTML = `${item.done ? '✅' : '⚪'} <strong>${item.label}</strong> (+${item.points}%)`;
+          checklistEl.appendChild(div);
+        });
+      }
+
+      const badgeContainer = $('owner-verification-badge-container');
+      if (badgeContainer) {
+        badgeContainer.innerHTML = window.VerificationEngine.renderBadge(selected.data);
+      }
+
+      const levelObj = window.VerificationEngine.getLevel(selected.data);
+      const descEl = $('owner-verification-desc');
+      const status = selected.data.verification_status || 'unverified';
+      const verifyBtn = $('btn-open-verify-modal');
+      if (status === 'pending_review') {
+        if (descEl) descEl.innerHTML = `<span style="color:#d97706; font-weight:700;">⏳ Verification request submitted to Admin.</span> Under active review.`;
+        if (verifyBtn) verifyBtn.textContent = '🛡️ Update Verification Info';
+      } else if (status === 'update_requested') {
+        if (descEl) descEl.innerHTML = `<span style="color:#dc2626; font-weight:700;">⚠️ Admin requested additional documents:</span> ${escapeHtml(selected.data.verification_notes || 'Please provide updated registration details.')}`;
+        if (verifyBtn) verifyBtn.textContent = '🛡️ Resubmit Documents';
+      } else {
+        if (descEl) descEl.textContent = levelObj.shortDesc;
+        if (verifyBtn) verifyBtn.textContent = levelObj.level >= 2 ? '🛡️ Re-Verify / Manage Documents' : '🛡️ Request Business Verification';
+      }
+    }
+
     const path = selected.publicPath || (selected.collection === 'business_pages' ? `/business/${selected.id}/` : `/listing/${selected.id}/`);
     $('view-profile').href = path;
     $('edit-section').scrollIntoView({behavior:'smooth', block:'start'});
@@ -329,6 +413,111 @@
     } catch (error) {
       console.warn('Business enquiries unavailable:', error);
       $('owner-leads').textContent = 'Enquiries are temporarily unavailable. Please try again shortly.';
+    }
+
+    // Phase 2C: Load Assigned Service Requests (Strictly isolated by verified owner email)
+    try {
+      const reqContainer = $('owner-service-requests');
+      const reqCountEl = $('owner-service-req-count');
+      if (reqContainer && currentUser && currentUser.email) {
+        reqContainer.innerHTML = '<p class="owner-small">Loading assigned service requests...</p>';
+        const reqSnap = await db.collection('service_requests')
+          .where('assignedOwnerEmails', 'array-contains', currentUser.email.toLowerCase())
+          .get();
+
+        const requests = [];
+        reqSnap.forEach(doc => requests.push({ id: doc.id, ...doc.data() }));
+        requests.sort((a, b) => {
+          const aTime = a.createdAt?.toDate ? a.createdAt.toDate().getTime() : 0;
+          const bTime = b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0;
+          return bTime - aTime;
+        });
+
+        if (reqCountEl) reqCountEl.textContent = `${requests.length} Assigned`;
+        reqContainer.replaceChildren();
+
+        if (!requests.length) {
+          reqContainer.innerHTML = '<p class="owner-small">No service requests assigned to you yet.</p>';
+        } else {
+          requests.forEach(req => {
+            const card = document.createElement('article');
+            card.className = 'owner-profile';
+            card.style.cssText = 'background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; padding:16px; margin-bottom:12px;';
+
+            const myResp = (req.providerResponses && req.providerResponses[profile.id])
+              ? req.providerResponses[profile.id].status
+              : (req.status || 'new');
+
+            const safePhone = String(req.customerPhone || '').replace(/[^\d+]/g, '');
+            const safeWa = String(req.customerWhatsapp || req.customerPhone || '').replace(/\D/g, '');
+            const waLink = `https://wa.me/${safeWa.length === 10 ? '91' + safeWa : safeWa}?text=${encodeURIComponent(`Hello ${req.customerName}, I received your ${req.category} request (${req.referenceId}) on ServeKerala.in. How can I assist you?`)}`;
+
+            const dateStr = req.createdAt?.toDate ? req.createdAt.toDate().toLocaleDateString('en-IN') : 'Recent';
+
+            card.innerHTML = `
+              <div style="width:100%;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                  <div>
+                    <strong style="font-size:15px; color:#0f172a;">${req.category} — ${req.town}, ${req.district}</strong>
+                    <div class="owner-small" style="color:#64748b;">Ref: <code>${req.referenceId || req.id}</code> · Submitted: ${dateStr}</div>
+                  </div>
+                  <select class="owner-req-status-select" data-req-id="${req.id}" style="padding:5px 10px; border-radius:6px; border:1px solid #cbd5e1; font-size:12.5px; font-weight:700; color:#065f46; background:#f0fdf4;">
+                    <option value="assigned" ${myResp === 'assigned' || myResp === 'new' ? 'selected' : ''}>🆕 New / Assigned</option>
+                    <option value="accepted" ${myResp === 'accepted' ? 'selected' : ''}>✅ Accepted</option>
+                    <option value="contacted" ${myResp === 'contacted' ? 'selected' : ''}>📞 Contacted</option>
+                    <option value="completed" ${myResp === 'completed' ? 'selected' : ''}>🎉 Completed</option>
+                    <option value="not_interested" ${myResp === 'not_interested' ? 'selected' : ''}>✕ Not Interested</option>
+                  </select>
+                </div>
+                <p style="font-size:13.5px; color:#334155; margin:6px 0 10px; line-height:1.5; background:#f8fafc; padding:10px; border-radius:6px;">${req.description || ''}</p>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                  <div class="owner-small">
+                    <strong>Customer:</strong> ${req.customerName || 'Customer'}
+                    ${req.preferredTime ? ` · <strong>Time:</strong> ${req.preferredTime}` : ''}
+                  </div>
+                  <div style="display:flex; gap:8px;">
+                    ${safePhone ? `<a href="tel:${safePhone}" class="btn btn-primary" style="padding:6px 14px; font-size:12.5px;">📞 Call ${safePhone}</a>` : ''}
+                    ${safeWa ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="padding:6px 14px; font-size:12.5px; border-color:#16a34a; color:#15803d;">💬 WhatsApp</a>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+
+            const statusSelect = card.querySelector('.owner-req-status-select');
+            if (statusSelect) {
+              statusSelect.addEventListener('change', async (e) => {
+                const newStatus = e.target.value;
+                try {
+                  await db.collection('service_requests').doc(req.id).update({
+                    status: newStatus,
+                    [`providerResponses.${profile.id}`]: {
+                      status: newStatus,
+                      updatedAt: new Date().toISOString()
+                    },
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                  });
+                  if (typeof window.pushAnalyticsEvent === 'function') {
+                    window.pushAnalyticsEvent('provider_enquiry_status', {
+                      enquiry_ref: req.referenceId || req.id,
+                      category: req.category,
+                      status: newStatus
+                    });
+                  }
+                } catch (err) {
+                  console.error('Error updating request status:', err);
+                  alert('Could not update status: ' + err.message);
+                }
+              });
+            }
+
+            reqContainer.appendChild(card);
+          });
+        }
+      }
+    } catch (reqErr) {
+      console.warn('Assigned service requests unavailable:', reqErr);
+      const reqContainer = $('owner-service-requests');
+      if (reqContainer) reqContainer.textContent = 'Service requests are temporarily unavailable.';
     }
   }
 
@@ -481,6 +670,13 @@
     }
     updates.logo = pendingImages.logo || selected.data.logo || null;
     updates.coverImage = pendingImages.coverImage || selected.data.coverImage || null;
+    if ($('profile-emergency-24x7')) updates.emergency_24x7 = $('profile-emergency-24x7').checked;
+    if ($('profile-gallery-urls')) {
+      updates.photos = $('profile-gallery-urls').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    }
+    if (window.VerificationEngine) {
+      updates.completenessScore = window.VerificationEngine.calculateCompleteness({...selected.data, ...updates}).score;
+    }
     updates.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
     try {
       await db.collection(selected.collection).doc(selected.id).update(updates);
@@ -488,7 +684,98 @@
       $('edit-heading').textContent = `Edit ${updates.name || 'business profile'}`;
       showStatus('dashboard-status', 'Profile saved. Your public page will show the updated details.');
       $('profile-list').querySelectorAll('.owner-profile strong')[profiles.indexOf(selected)].textContent = updates.name || 'Business profile';
+      if (window.VerificationEngine) {
+        const comp = window.VerificationEngine.calculateCompleteness(selected.data);
+        if ($('owner-completeness-score')) $('owner-completeness-score').textContent = `${comp.score}%`;
+        if ($('owner-completeness-bar')) $('owner-completeness-bar').style.width = `${comp.score}%`;
+      }
     } catch (error) { showStatus('dashboard-status', friendlyError(error), true); }
     finally { button.disabled = false; button.textContent = 'Save profile'; }
   });
+
+  // Verification Modal Event Listeners
+  const verifyModal = $('owner-verify-modal');
+  const btnOpenVerify = $('btn-open-verify-modal');
+  const btnCloseVerify = $('btn-close-verify-modal');
+  const btnCancelVerify = $('btn-cancel-verify-modal');
+  const formVerify = $('form-submit-verification');
+  const statusVerify = $('verify-submit-status');
+
+  if (btnOpenVerify && verifyModal) {
+    btnOpenVerify.addEventListener('click', () => {
+      if (!selected) return;
+      if ($('verify-doc-type')) $('verify-doc-type').value = selected.data.verification_doc_type || 'trade_license';
+      if ($('verify-doc-number')) $('verify-doc-number').value = selected.data.verification_doc_number || '';
+      if ($('verify-operating-since')) $('verify-operating-since').value = selected.data.operating_since || '';
+      if ($('verify-signatory')) $('verify-signatory').value = selected.data.signatory_name || '';
+      if ($('verify-doc-notes')) $('verify-doc-notes').value = selected.data.verification_notes || '';
+      if (statusVerify) statusVerify.textContent = '';
+      verifyModal.style.display = 'flex';
+    });
+  }
+
+  function closeVerifyModal() {
+    if (verifyModal) verifyModal.style.display = 'none';
+  }
+  if (btnCloseVerify) btnCloseVerify.addEventListener('click', closeVerifyModal);
+  if (btnCancelVerify) btnCancelVerify.addEventListener('click', closeVerifyModal);
+
+  if (formVerify) {
+    formVerify.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!selected) return;
+
+      const submitBtn = $('btn-submit-verification-req');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting…';
+      }
+
+      const verifData = {
+        verification_status: 'pending_review',
+        verification_doc_type: $('verify-doc-type')?.value || 'trade_license',
+        verification_doc_number: ($('verify-doc-number')?.value || '').trim(),
+        operating_since: Number($('verify-operating-since')?.value) || null,
+        signatory_name: ($('verify-signatory')?.value || '').trim(),
+        verification_notes: ($('verify-doc-notes')?.value || '').trim(),
+        verification_requested_at: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
+      try {
+        await db.collection(selected.collection).doc(selected.id).update(verifData);
+        selected.data = { ...selected.data, ...verifData };
+
+        if (statusVerify) {
+          statusVerify.style.color = '#15803d';
+          statusVerify.textContent = '✅ Verification request submitted to Admin! Review typically takes 24 hours.';
+        }
+
+        setTimeout(() => {
+          closeVerifyModal();
+          selectProfile(profiles.indexOf(selected));
+        }, 1600);
+      } catch (err) {
+        console.error('Error submitting verification:', err);
+        if (statusVerify) {
+          statusVerify.style.color = '#dc2626';
+          statusVerify.textContent = friendlyError(err);
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Verification Request';
+        }
+      }
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[c]));
+  }
 })();

@@ -50,7 +50,8 @@ service cloud.firestore {
     // 1. Directory Listings
     match /listings/{document} {
       allow read: if true;
-      allow create: if true;
+      allow create: if isAdmin() || (isVerifiedOwner(request.resource.data.get('ownerEmail', ''))
+        && request.resource.data.get('status', '') == 'pending');
       allow update: if isAdmin() || (isVerifiedProfileOwner(resource.data) && ownerProfileFieldsOnly());
       allow delete: if isAdmin();
     }
@@ -62,6 +63,41 @@ service cloud.firestore {
       // Admins and the verified owner of the targeted profile can read inquiries
       allow read: if isAdmin() || ownsBusiness(resource.data.businessId, resource.data.get('businessCollection', ''));
       allow update, delete: if isAdmin();
+    }
+
+    // 2b. Verification Requests & Private Identity Evidence (Private: Owner & Admin only)
+    match /verification_requests/{document} {
+      allow create: if request.auth != null && request.auth.token.email_verified == true;
+      allow read: if isAdmin() || (request.auth != null && resource.data.get('ownerEmail', '') == request.auth.token.email);
+      allow update, delete: if isAdmin();
+    }
+
+    // 2c. Service Requests (Phase 2C: Customer Request a Service)
+    match /service_requests/{requestId} {
+      allow create: if request.resource.data.get('consentGiven', false) == true
+        && request.resource.data.get('status', '') == 'new'
+        && request.resource.data.get('assignedProviderIds', []).size() == 0
+        && request.resource.data.get('assignedOwnerEmails', []).size() == 0
+        && request.resource.data.get('customerName', '') is string
+        && request.resource.data.get('customerName', '').size() >= 2
+        && request.resource.data.get('customerPhone', '') is string
+        && request.resource.data.get('customerPhone', '').size() >= 10
+        && request.resource.data.get('category', '') is string
+        && request.resource.data.get('district', '') is string
+        && request.resource.data.get('town', '') is string;
+
+      allow read: if isAdmin()
+        || (request.auth != null
+            && request.auth.token.email_verified == true
+            && request.auth.token.email in resource.data.get('assignedOwnerEmails', []));
+
+      allow update: if isAdmin()
+        || (request.auth != null
+            && request.auth.token.email_verified == true
+            && request.auth.token.email in resource.data.get('assignedOwnerEmails', [])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'providerResponses', 'updatedAt']));
+
+      allow delete: if isAdmin();
     }
 
     // 3. Events Publishing Engine

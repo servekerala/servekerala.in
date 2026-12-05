@@ -1,0 +1,16 @@
+node_modules
+.git
+.env.local
+.env.example
+scripts
+audit-stage2-6-*
+scratch-*.js
+update-*.js
+admin-refactor-*.js
+rebuild-*.js
+restructure*.js
+cache-bust.js
+clean.js
+standardize-footer.js
+*.txt
+*.md

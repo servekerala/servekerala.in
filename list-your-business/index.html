@@ -23,14 +23,16 @@
   <meta name="author" content="ServeKerala.in" />
 
   <!-- Main CSS -->
-  <link rel="stylesheet" href="/assets/css/main.css?v=26.1">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&display=swap">
+  <link rel="stylesheet" href="/assets/css/main.css?v=27.0">
   <script src="/assets/js/search.js?v=2.3" defer></script>
 
   <!-- Firebase SDK -->
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
-  <script src="/assets/js/listing.js?v=26.2" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js" defer></script>
+  <script src="/assets/js/listing.js?v=26.4" defer></script>
 
   <style>
     .wizard-steps { display: flex; justify-content: space-between; border-bottom: 2px solid #e5e7eb; padding-bottom: 15px; margin-bottom: 30px; flex-wrap: wrap; gap: 10px; }
@@ -127,7 +129,7 @@
       Reach local customers across Kerala searching for your service. Setup your verified profile in just a few minutes. 
       Choose direct calls or WhatsApp messages with zero platform commission.
     </p>
-    <p style="margin-top:-24px;margin-bottom:32px;color:var(--text-muted);">Already listed? <a href="/dashboard/" style="font-weight:700;color:var(--primary);">Sign in to manage your profile and view enquiries</a>.</p>
+    <p style="margin-top:-24px;margin-bottom:32px;color:var(--text-muted);">A free, verified owner account is required before you can submit a business listing. This lets you track review and manage your profile.</p>
 
     <!-- BENEFITS GRID -->
     <div class="grid grid-4" style="margin-bottom: 50px;">
@@ -157,7 +159,15 @@
     </div>
 
     <!-- TWO COLUMN: FORM & INFO -->
-    <div class="profile-main-layout" style="margin: 0;">
+    <div id="owner-signup-gate" class="card" style="max-width:760px;margin:0 auto 28px;padding:28px;text-align:center;">
+      <h2 style="color:var(--primary);margin-top:0;">Create or sign in to your owner account</h2>
+      <p style="color:var(--text-muted);line-height:1.6;">You’ll need a free account and a verified email to register a business. After verification, you’ll return here to complete the listing application.</p>
+      <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+        <a class="btn-primary" href="/dashboard/?returnTo=%2Flist-your-business%2F" style="display:inline-block;padding:12px 22px;text-decoration:none;">Create free owner account</a>
+        <a class="btn-outline" href="/dashboard/?returnTo=%2Flist-your-business%2F" style="display:inline-block;padding:12px 22px;text-decoration:none;">Already have an account? Sign in</a>
+      </div>
+    </div>
+    <div class="profile-main-layout" hidden style="margin: 0; display: none;">
       
       <!-- LEFT: REGISTRATION FORM -->
       <div class="lead-form-box">

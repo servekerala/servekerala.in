@@ -1,0 +1,121 @@
+================================================================================
+SERVEKERALA.IN — STAGE 2.3A: SERVICES DIRECTORY & SEARCH RESULTS REDESIGN
+ENGINEERING & AUDIT REPORT FOR CHATGPT CONFIRMATION
+================================================================================
+Date: November 25, 2026
+Workspace: D:\Antigravity\servekerala.in
+Local Server: http://localhost:3001/services/
+Git Checkpoint SHA (Pre-Stage 2.3A): 1a770de10d063edf07e6553ad54aacfc4ed20172
+Stage 2.2 Checkpoint Verified Recoverable: 27bf4d8990e0981d473a3b45cf039dd8c6deafcb (commit)
+HTML Backup File: scratch/services_index.html.backup
+Status: STAGE 2.3A COMPLETE & VERIFIED (0 Overflows, Live Firestore Search Verified)
+Deployment Status: LOCAL ONLY — ZERO PRODUCTION DEPLOYMENT
+================================================================================
+
+1. FILES MODIFIED (STRICT STAGE 2.3A BOUNDARIES)
+--------------------------------------------------------------------------------
+- `services/index.html` (Redesigned with Modern Marketplace hero, Smart Search 2.0
+  bar, quick shortcuts, mobile touch filter bar, 8 bilingual `.sk-cat-card` tiles,
+  Request a Service promo banner, district browser, and fixed script load order
+  so `activity-tracker.js` initializes Firebase before `search.js` executes)
+- `assets/js/search.js` (Updated `renderListingCardHTML` to use `.sk-provider-card`
+  and added direct `View Profile ->` link without altering search/ranking logic)
+- `assets/css/main.css` (Added `.sk-services-hero`, `.sk-filter-bar` with mobile
+  horizontal touch scroll, and `.sk-provider-actions`)
+- `STAGE_2_3A_SERVICES_REDESIGN_REPORT.txt` (This plain-text audit report)
+
+Confirmed UNTOUCHED in Stage 2.3A:
+- `assets/js/search-dictionary.js`, `assets/js/search-engine.js`,
+  `assets/js/verification-engine.js`, `assets/js/listings-loader.js` untouched.
+- Provider profile (`/listing/`), Dashboard (`/dashboard/`), and Admin (`/admin/`) untouched.
+- Zero Firestore rules, database schemas, or 214+ SEO URLs modified.
+- Zero Auto Mithram functionality or references added.
+
+
+2. BEFORE-AND-AFTER COMPARISON
+--------------------------------------------------------------------------------
+BEFORE:
+- Legacy `.card` tiles with large emoji icons and no Malayalam category labels.
+- Search results cards lacked a dedicated "View Profile" action link.
+- Script order bug: `activity-tracker.js` loaded after `search.js`, causing
+  `app-compat/no-app` when `/services/?q=...` queried Firestore on initial page load.
+- Filter pills wrapped awkwardly across multiple lines on narrow mobile screens.
+
+AFTER:
+- Unified `.sk-services-hero` (`#ECFDF5` -> `#F8FAFC`) with Smart Search 2.0 bar,
+  clear buttons (`✕`), bilingual subtitle (`Noto Sans Malayalam`), and quick chips.
+- Clean `.sk-cat-grid` with 8 bilingual English + Malayalam `.sk-cat-card` tiles.
+- Modern `.sk-provider-card` results displaying only genuine available data:
+  Business Name, Category, Location, Verification Badge, Hours (if available),
+  Pricing (if provided), Description, `📞 Call`, `💬 WhatsApp`, and `View Profile ->`.
+- Fixed script order (`activity-tracker.js` loaded before `search.js`), resolving
+  Firebase initialization on `/services/?q=...`.
+- Mobile-friendly horizontal swipe `.sk-filter-bar` on `< 640px`.
+
+
+3. DESKTOP & MOBILE SCREENSHOTS CAPTURED
+--------------------------------------------------------------------------------
+BEFORE:
+- 1440px: C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_3a_before_services_1440.png
+- 390px:  C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_1_services_390.png
+
+AFTER:
+- 1440px Directory:      C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_3a_after_services_1440.png
+- 390px Directory:       C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_3a_after_services_390.png
+- 1440px Search Results: C:\Users\91974\.gemini\antigravity\brain\aa79e6ff-fd43-4839-a62e-fd29889dfe75\scratch\stage2_3a_search_results_1440.png
+
+
+4. SEARCH REGRESSION & PROVIDER CARD VERIFICATION (LIVE FIRESTORE)
+--------------------------------------------------------------------------------
+Tested via Playwright against http://localhost:3001/services/ with live Firestore:
+- English + Town (`?q=Solar&location=Thiruvalla`):
+  * Title: "Solar Installation in Thiruvalla"
+  * Live Cards Rendered: 2 `.sk-provider-card` items from Firestore
+  * Profile Links, Call & WhatsApp buttons verified present: ✅ PASS
+- Malayalam (`?q=പ്ലംബർ`):
+  * Title: "Plumber & Sanitary Providers" -> ✅ PASS
+- Manglish (`?q=plambaru`):
+  * Title: "Plumber & Sanitary Providers" -> ✅ PASS
+- PIN Code (`?q=electrician 689101`):
+  * Title: "Electrician & House Wiring in Thiruvalla" -> ✅ PASS
+- Verified-Only Filter Toggle (`[data-filter="verified_any"]`): ✅ PASS
+- GTM (`window.dataLayer`) & `window.pushAnalyticsEvent`: ✅ PASS
+
+
+5. RESPONSIVE TEST RESULTS (6 / 6 VIEWPORTS PASSED — ZERO OVERFLOW)
+--------------------------------------------------------------------------------
+Viewport | ScrollWidth / InnerWidth | Overflow Status
+------------------------------------------------------
+360px    | 360 / 360                | ✅ PASS (0px overflow)
+390px    | 390 / 390                | ✅ PASS (0px overflow)
+430px    | 430 / 430                | ✅ PASS (0px overflow)
+768px    | 768 / 768                | ✅ PASS (0px overflow)
+1024px   | 1024 / 1024              | ✅ PASS (0px overflow)
+1440px   | 1440 / 1440              | ✅ PASS (0px overflow)
+
+
+6. REMAINING ISSUES
+--------------------------------------------------------------------------------
+- Individual Provider Profile pages (`/listing/`), Business Owner Dashboard
+  (`/dashboard/`), and Admin Control Centre (`/admin/`) remain intentionally
+  queued for Stages 2.3B, 2.4, and 2.5.
+- Note: Firestore `analytics_events` write on localhost logged a non-blocking
+  permissions warning in console (`Missing or insufficient permissions`), which
+  does not affect search or listing rendering.
+
+
+7. CHATGPT CONFIRMATION PROMPT
+--------------------------------------------------------------------------------
+"Please review this Stage 2.3A (Services Directory & Search Results Redesign) report
+ for ServeKerala.in:
+ 1. Did catching and fixing the Firebase initialization order on `/services/`
+    (moving `activity-tracker.js` before `search.js`) resolve live Firestore
+    search rendering cleanly?
+ 2. Do the redesigned `.sk-cat-card` directory tiles, `.sk-provider-card` results
+    (with Call, WhatsApp & View Profile), and mobile swipe filter bar align with
+    Stage 2.1 and Stage 2.2?
+ 3. Are we ready to proceed to Stage 2.3B (Provider Profile Page Redesign)?"
+
+================================================================================
+END OF REPORT — STAGE 2.3A: SERVICES DIRECTORY & SEARCH RESULTS REDESIGN
+================================================================================

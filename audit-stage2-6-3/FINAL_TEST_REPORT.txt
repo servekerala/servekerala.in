@@ -1,0 +1,137 @@
+================================================================================
+SERVEKERALA.IN - STAGE 2.6.3A
+APPROVED EMULATOR PREREQUISITE INSTALLATION & FINAL TEST REPORT
+================================================================================
+Date: 2026-11-25
+Workspace: D:\Antigravity\servekerala.in
+Isolated Emulator Project ID: servekerala-security-test (NOT servekerala2026)
+
+--------------------------------------------------------------------------------
+1. INSTALLED PREREQUISITE VERSIONS
+--------------------------------------------------------------------------------
+- Java Runtime / JDK:
+  * Installed OpenJDK 21.0.13.1+2-LTS (Microsoft Build of OpenJDK 21) at
+    `C:\Users\91974\.jdk21\jdk-21.0.13.1+2` (required because
+    `firebase-tools@15.37.0` rejects Java versions before 21:
+    "Error: firebase-tools no longer supports Java version before 21").
+  * Note: OpenJDK 17.0.21.1+2-LTS was also downloaded to
+    `C:\Users\91974\.jdk\jdk-17.0.21.1+2` prior to hitting the CLI check.
+- Local npm devDependencies (package.json):
+  * `firebase-tools`: `^15.37.0`
+  * `@firebase/rules-unit-testing`: `^6.0.0`
+  * `firebase`: `^13.4.0`
+- Files added/modified for local devDependencies:
+  * `package.json` (`devDependencies` added; existing `scripts` preserved)
+  * `package-lock.json` + `node_modules/`
+
+--------------------------------------------------------------------------------
+2. ISOLATED EMULATOR STARTUP & COMMAND ADJUSTMENTS
+--------------------------------------------------------------------------------
+Command Executed:
+  $env:JAVA_HOME = "C:\Users\91974\.jdk21\jdk-21.0.13.1+2"
+  $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+  npx firebase emulators:exec --config audit-stage2-6-3/firebase.emulator.json --project servekerala-security-test --only firestore,storage "node audit-stage2-6-3/test-security-rules-candidate.js"
+
+Documented Adjustments from Initial Template:
+1. Port 8080 -> 8088: Port 8080 on 127.0.0.1 was occupied on this workstation,
+   so `audit-stage2-6-3/firebase.emulator.json` and the test script were set
+   to Firestore `127.0.0.1:8088` and Storage `127.0.0.1:9199`.
+2. Rules Path Resolution: Firebase CLI rejects `../audit-stage2-6-2/...` as
+   outside the `--config` directory (`audit-stage2-6-3/`), so exact copies of
+   `firestore.rules.candidate` and `storage.rules.candidate` were placed inside
+   `audit-stage2-6-3/`.
+3. Java 21: `firebase-tools@15.37.0` required JDK 21+ instead of JDK 17.
+
+Emulator Startup & Candidate Rules Compilation Result:
+- Firestore Emulator (`cloud-firestore-emulator-v1.22.0.jar`): STARTED (127.0.0.1:8088)
+- Storage Emulator (`cloud-storage-rules-runtime-v1.1.3.jar`): STARTED (127.0.0.1:9199)
+- `firestore.rules.candidate`: COMPILED CLEANLY (0 syntax errors)
+- `storage.rules.candidate`:   COMPILED CLEANLY (0 syntax errors)
+
+--------------------------------------------------------------------------------
+3. TEST EXECUTION MATRIX (27 / 27 PASSED, 0 FAILED, 0 NOT RUN)
+--------------------------------------------------------------------------------
+[PASS] M00-PUBLIC-READ         Public can read approved listings
+[PASS] M01-OWN-A-UPDATE-B      Owner A cannot update Owner B listing (even when public email matches)
+[PASS] M02-OWN-A-READ-LEADS-B  Owner A cannot read Owner B leads
+[PASS] M02B-OWN-A-READ-AE-B    Owner A cannot read Owner B analytics_events
+[PASS] M03-OWN-A-READ-VR-B     Owner A cannot read Owner B verification_requests
+[PASS] M04-NONADMIN-CMS        Non-admin cannot write cms_settings
+[PASS] M04B-NONADMIN-SEO       Non-admin cannot write site_seo
+[PASS] M05-NONADMIN-EVENT-UPD  Non-admin cannot approve/update events
+[PASS] M05B-NONADMIN-EVENT-DEL Non-admin cannot delete events
+[PASS] M06-OWNER-SELF-VERIFY   Owner A cannot create listing with isVerified=true
+[PASS] M07-VR-IMPERSONATE      Owner A cannot create verification_request for Owner B
+[PASS] M08-AE-EXTRA-FIELD      Anonymous analytics_events with extra field denied
+[PASS] M08B-AE-BAD-EVENT       Anonymous analytics_events with invalid event_name denied
+[PASS] M08C-AE-BAD-TS          Anonymous analytics_events with fake timestamp denied
+[PASS] M09-AE-VALID            Anonymous valid analytics_events submission succeeds
+[PASS] M10-LEAD-EXTRA-FIELD    Anonymous lead with extra field denied
+[PASS] M11-LEAD-VALID          Anonymous valid lead submission succeeds
+[PASS] M12-CUST-READ-SR        Customer cannot read private service_requests
+[PASS] M12B-ANON-SR-VALID      Anonymous valid service_requests submission succeeds
+[PASS] M13-OWN-A-READ-SR-B     Owner A cannot read service_request assigned only to Owner B
+[PASS] M14-OWN-A-DEL-B-RESP    Owner A cannot delete Owner B key in providerResponses
+[PASS] M15-ANON-STORAGE-LOGO   Anonymous upload to logos/ denied
+[PASS] M16-OWN-A-STORAGE-B     Owner A upload to Owner B business_profiles/ denied
+[PASS] M16B-OWN-A-STORAGE-OVERSIZE Owner A oversized (>5MB) upload denied
+[PASS] M16C-OWN-A-STORAGE-BADTYPE  Owner A non-image upload denied
+[PASS] M17-OWN-A-STORAGE-VALID Owner A valid <=5MB webp upload succeeds
+[PASS] M18-ADMIN-APPROVE       Admin can approve events and update cms_settings
+
+Summary Counts:
+- Total:   27
+- PASS:    27
+- FAIL:     0
+- NOT RUN:  0
+- Test Infrastructure Errors: 0 (after port 8088, local rules path, and JDK 21 adjustments)
+
+Machine-readable output saved at: `audit-stage2-6-3/emulator-results.json`
+
+--------------------------------------------------------------------------------
+4. SECURITY LIMITATIONS & REMAINING BLOCKERS
+--------------------------------------------------------------------------------
+Limitations That Rules Alone Cannot Enforce (Already Documented in 2.6.2):
+1. Write-volume rate limiting on `analytics_events`, `leads`, `service_requests`
+   requires Firebase App Check (or a rate-limited backend endpoint).
+2. Public `ownerEmail` exposure on `listings` read and strict per-provider
+   key isolation inside `service_requests.providerResponses` require app/schema
+   changes.
+
+Remaining Pre-Deployment Blockers:
+1. Application Compatibility: `list-your-business/` (`assets/js/listing.js`)
+   uploads to `logos/`, `covers/`, `gallery/` without Firebase Auth. Before
+   activating `storage.rules.candidate`, update `list-your-business/` to require
+   verified sign-in (or switch to Cloudinary).
+2. Legacy `listings` Data Audit: Confirm all existing `listings` documents in
+   `servekerala2026` have `ownerEmail` populated before activating the stricter
+   `isVerifiedProfileOwner()`.
+
+--------------------------------------------------------------------------------
+5. EVIDENCE THAT PRODUCTION WAS NOT ACCESSED OR MODIFIED
+--------------------------------------------------------------------------------
+- Emulator executed with `--project servekerala-security-test` against
+  `127.0.0.1:8088` (Firestore) and `127.0.0.1:9199` (Storage), with
+  `! emulators: You are not currently authenticated` (no Firebase CLI login).
+- Active `firestore.rules` and `storage.rules` remain unmodified.
+- Application HTML, CSS, and JavaScript remain unmodified.
+- Zero deployments (`firebase deploy`) or production writes were executed.
+
+Note: Emulator results verify candidate rules logic in isolation only; they do
+not by themselves certify live production security until blockers above are
+resolved and rules are deployed with App Check enabled.
+
+--------------------------------------------------------------------------------
+6. RECOMMENDED NEXT STAGE
+--------------------------------------------------------------------------------
+Stage 2.6.4 (Pre-Deployment Compatibility & Staged Rules Activation):
+1. Update `list-your-business/` (`assets/js/listing.js`) so image uploads
+   require verified sign-in or route through Cloudinary (matching
+   `storage.rules.candidate`).
+2. Audit legacy `listings` documents in `servekerala2026` for `ownerEmail`.
+3. With founder approval, promote `firestore.rules.candidate` and
+   `storage.rules.candidate` to active `firestore.rules` / `storage.rules`,
+   enable Firebase App Check, and deploy.
+
+STOPPING HERE FOR FOUNDER REVIEW.
+================================================================================

@@ -128,7 +128,7 @@
       organizer: 'Adoor Youths Sports Club',
       contactPhone: '9847551122',
       contactWhatsApp: '9847551122',
-      posterUrl: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80',
+      posterUrl: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80',
       description: 'The electrifying craze of Kerala Sevens Football! Top clubs from Malappuram, Kozhikode, and Travancore battle it out under stadium floodlights with commentary in lively Malayalam.',
       isFeatured: false,
       tags: ['adoor', 'sevens football', 'kerala football', 'sports']

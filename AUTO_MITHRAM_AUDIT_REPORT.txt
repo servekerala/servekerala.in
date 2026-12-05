@@ -1,0 +1,150 @@
+================================================================================
+SERVEKERALA.IN - AUTO MITHRAM STATUS & INVENTORY AUDIT REPORT
+REPORT FOR FOUNDER & CHATGPT AUDIT
+================================================================================
+Date: November 25, 2026
+Platform: ServeKerala.in
+Module: Auto Mithram (Kerala Hyperlocal Autorickshaw Dispatch & Stand Directory)
+Status: PARTIALLY PRESENT (Admin & Backend Active; Public Frontend Separated in Nov 19 Git Commit; 100% Preserved for Phase 2H)
+================================================================================
+
+1. EXECUTIVE ANSWER: IS AUTO MITHRAM STILL PRESENT IN SERVEKERALA?
+--------------------------------------------------------------------------------
+SHORT ANSWER:
+Yes, Auto Mithram is still an integral part of the ServeKerala ecosystem, but it
+is currently in a "separated" architectural state:
+
+1. In the Live Codebase Today:
+   - Admin Driver Moderation: ACTIVE in `admin/index.html` & `assets/js/admin.js`.
+   - Auto Stand Manager: ACTIVE (lat/long coordinates & stand list in Page Generator).
+   - Interaction Telemetry: ACTIVE in `assets/js/activity-tracker.js`.
+   - WhatsApp Driver Welcome Dispatcher: ACTIVE.
+
+2. In the Public Frontend:
+   - On November 19, 2026 (Git Commit `115d569`: "feat: ... and auto mithram separation"),
+     the public pages (`/auto-mithram/`, `/join-auto-mithram/`, `/auto/...`) were
+     unlinked from the main services navigation to prevent customer confusion between
+     home trade services (plumbing/solar) and transport (auto rickshaws).
+
+3. In Git History:
+   - 100% OF AUTO MITHRAM CODE, TEMPLATES, ASSETS, AND STAND PAGES ARE INTACT
+     and safely preserved in Git commit history (Commit `115d569^` / `f33ea8b`).
+     Nothing has been permanently lost.
+
+4. In the Phase 2 Master Roadmap:
+   - PHASE 2H is officially titled: "AUTO MITHRAM INTEGRATION".
+   - It is scheduled to restore and modernize Auto Mithram as an independent,
+     dedicated transport module under `/auto-mithram/`.
+
+
+================================================================================
+2. DETAILED INVENTORY OF WHAT IS CURRENTLY ACTIVE IN THE CODEBASE
+================================================================================
+
+A. Admin Control Centre (`admin/index.html` & `assets/js/admin.js`):
+   - Driver Edit Modal (`#edit-modal-auto`): Lines 1735-1815
+     Allows administrators to view and edit driver name, vehicle number, auto
+     name (e.g. Komban / Raja), phone, WhatsApp, district, stand, and hours.
+   - Auto Stand Configuration (`#stand-modal` & `#auto-stands-tbody`): Lines 2340-2395
+     Allows administrators to configure Kerala auto stands with exact Google
+     Maps latitude and longitude coordinates.
+   - Admin Card Renderer:
+     When activeCollection === 'auto_mithram', generates driver performance cards
+     tracking call clicks, WhatsApp clicks, and profile views.
+   - Automated 1-Click WhatsApp Welcome Dispatcher:
+     Generates pre-formatted WhatsApp activation message with live driver URL:
+     "Namaste {driverName}! Welcome to Auto Mithram on ServeKerala.in!
+      Your Autorickshaw profile ({vehicleNumber}) is APPROVED and active!
+      Stand: {standLocation}..."
+
+B. Interaction Telemetry (`assets/js/activity-tracker.js`):
+   - Lines 68-70 & 195-240:
+     Maintains backwards-compatible call and WhatsApp click listeners targeting
+     the Firestore `auto_mithram` collection.
+
+C. Firestore Database:
+   - Configuration document `page_generator_config` preserves stand metadata
+     and driver schema.
+
+
+================================================================================
+3. INVENTORY OF PRESERVED ASSETS IN GIT HISTORY (READY TO RESTORE IN PHASE 2H)
+================================================================================
+All of the following files exist in Git history (Commit `115d569^`):
+
+Asset / File Path                                Description
+--------------------------------------------------------------------------------
+auto-mithram/index.html                          Main Auto Mithram customer directory
+                                                 with stand selector & district filters.
+auto-mithram/driver-declaration/index.html       Driver terms of service & safety code.
+join-auto-mithram/index.html                     Driver self-onboarding registration portal.
+assets/js/auto-loader.js                         Client-side driver search & stand filter engine.
+assets/js/join-auto.js                           Form validator & submission handler for drivers.
+scripts/generate-auto-seo.js                     Static SEO page generator for auto stands.
+scripts/auto-seo-template.html                   HTML template for stand-specific landing pages.
+assets/images/cute-auto-pin.png                  Custom 3D auto rickshaw map pin graphic.
+assets/images/kerala-auto-pin.png                Custom Kerala auto badge graphic.
+auto/{district}/{town}/{stand}/index.html        Over 60 dedicated stand landing pages
+                                                 (e.g., Thiruvalla Railway Station Stand,
+                                                  KSRTC Stand, Pushpagiri Medical College Stand).
+
+
+================================================================================
+4. WHY AUTO MITHRAM WAS SEPARATED ON NOVEMBER 19, 2026
+================================================================================
+During Phase 1 development, the team observed that mixing auto rickshaws into the
+general household service taxonomy (Plumbers, Electricians, Solar Installers)
+created user friction:
+- Home service customers were confused seeing auto rickshaws next to electricians.
+- Auto drivers needed a much faster, stand-focused, mobile-only call interface,
+  rather than complex multi-town trade profiles.
+- As a result, the public pages were temporarily separated so the general service
+  marketplace could stabilize.
+
+
+================================================================================
+5. MASTER ROADMAP: PHASE 2H EXECUTION PLAN
+================================================================================
+As defined in `docs/development/SERVEKERALA_COMPETITIVE_ROADMAP.md`:
+
+Phase 2H ("Auto Mithram Integration") will cleanly reinstate Auto Mithram as an
+independent, top-level vertical under `/auto-mithram/` with the following upgrades:
+
+1. Independent Stand-Wise Directory:
+   - Dedicated clean route at `https://www.servekerala.in/auto-mithram/`.
+   - Distinctive yellow & black Kerala auto branding, isolated from home services.
+
+2. Live Driver Availability Status:
+   - 3 availability states: 🟢 At Stand / Available, 🟡 On Trip, 🔴 Off Duty.
+   - "Last active" timestamp: Drivers without a confirmation within 4 hours
+     are marked "Status Unconfirmed" (Never display fake availability).
+
+3. Driver Self-Registration & Verification:
+   - Driver onboarding flow with vehicle number, badge/license, and stand assignment.
+   - Admin approval queue (similar to Phase 2A trust engine).
+
+4. QR-Code Stand Landing Pages:
+   - Printable stickers for physical Kerala auto stands (e.g. Thiruvalla Private Stand).
+   - Commuters scan QR at the stand to see all registered drivers and call directly.
+
+5. Call & Direct WhatsApp Connection:
+   - 100% direct connection to drivers with zero commission.
+
+
+================================================================================
+6. CHATGPT CONFIRMATION PROMPT
+================================================================================
+Copy and paste this into ChatGPT to review this architecture:
+
+"Please review the Auto Mithram status report for ServeKerala.in:
+ 1. Is keeping Auto Mithram separated as an independent vertical under /auto-mithram/
+    (instead of mixing it into household trade services) the right architecture?
+ 2. Does having the admin tools and database models already active in the codebase,
+    while preserving the frontend templates in Git history, position us well for
+    Phase 2H execution?
+ 3. Are there any recommendations for driver availability verification before we
+    reach Phase 2H?"
+
+================================================================================
+END OF REPORT - AUTO MITHRAM STATUS AUDIT
+================================================================================
