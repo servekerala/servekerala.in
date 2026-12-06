@@ -386,6 +386,16 @@ a {
   text-transform: capitalize;
 }
 
+.main-nav a {
+  white-space: nowrap;
+}
+
+/* Narrow laptops: keep all menu items, including Business Login, on one line */
+@media (max-width: 1180px) {
+  .main-nav { gap: 14px; }
+  .main-nav a { font-size: 14px; }
+}
+
 .main-nav a:hover,
 .main-nav a.active {
   color: var(--primary-hover);
