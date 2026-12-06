@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <title id="page-title">Aqua Wellness | Pathanamthitta, Kerala | ServeKerala.in</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="canonical" href="https://servekerala.in/biz/aqua-wellness/" />
+  <link rel="canonical" href="https://www.servekerala.in/biz/aqua-wellness/" />
   <meta id="page-description" name="description" content="Aqua Wellness provides water purifier and water treatment solutions for homes, offices, and businesses in Thiruvalla and across Pathanamthitta. We offer water p" />
   <meta id="page-keywords" name="keywords" content="local services kerala" />
   <meta name="author" content="ServeKerala.in" />
@@ -13,12 +13,12 @@
   <meta id="og-title" property="og:title" content="Aqua Wellness" />
   <meta id="og-desc" property="og:description" content="Aqua Wellness provides water purifier and water treatment solutions for homes, offices, and businesses in Thiruvalla and across Pathanamthitta. We offer water p" />
   <meta property="og:type" content="business.business" />
-  <meta id="og-url" property="og:url" content="https://servekerala.in/biz/aqua-wellness/" />
-  <meta id="og-image" property="og:image" content="https://servekerala.in/assets/images/logo.png" />
+  <meta id="og-url" property="og:url" content="https://www.servekerala.in/biz/aqua-wellness/" />
+  <meta id="og-image" property="og:image" content="https://www.servekerala.in/assets/images/logo.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta id="twitter-title" name="twitter:title" content="Aqua Wellness" />
   <meta id="twitter-desc" name="twitter:description" content="Aqua Wellness provides water purifier and water treatment solutions for homes, offices, and businesses in Thiruvalla and across Pathanamthitta. We offer water p" />
-  <meta id="twitter-image" name="twitter:image" content="https://servekerala.in/assets/images/logo.png" />
+  <meta id="twitter-image" name="twitter:image" content="https://www.servekerala.in/assets/images/logo.png" />
 
   <!-- Google Fonts & Main CSS -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,7 +47,7 @@
       "@type": "HomeAndConstructionBusiness",
       "name": "Aqua Wellness",
       "description": "Aqua Wellness provides water purifier and water treatment solutions for homes, offices, and businesses in Thiruvalla and across Pathanamthitta. We offer water purifiers, alkaline water ionizers, hydrogen water generators, residential water treatment systems, commercial water treatment solutions, water purification systems, installation, consultation, and after-sales support. Aqua Wellness focuses on reliable water treatment solutions using innovative Korean water technology for healthier and better-quality drinking water.",
-      "url": "https://servekerala.in/biz/aqua-wellness/",
+      "url": "https://www.servekerala.in/biz/aqua-wellness/",
       "telephone": "08078009111",
       "areaServed": [
         {
@@ -101,19 +101,19 @@
           "@type": "ListItem",
           "position": 1,
           "name": "Home",
-          "item": "https://servekerala.in/"
+          "item": "https://www.servekerala.in/"
         },
         {
           "@type": "ListItem",
           "position": 2,
           "name": "Services",
-          "item": "https://servekerala.in/services/"
+          "item": "https://www.servekerala.in/services/"
         },
         {
           "@type": "ListItem",
           "position": 3,
           "name": "Aqua Wellness",
-          "item": "https://servekerala.in/biz/aqua-wellness/"
+          "item": "https://www.servekerala.in/biz/aqua-wellness/"
         }
       ]
     }
@@ -345,10 +345,10 @@
       const vanity = (data.slug && String(data.slug).trim())
         ? String(data.slug).trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '')
         : String(data.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      if (vanity) return `https://servekerala.in/biz/${encodeURIComponent(vanity)}/`;
+      if (vanity) return `https://www.servekerala.in/biz/${encodeURIComponent(vanity)}/`;
     }
     const pathname = window.location.pathname.endsWith('/') ? window.location.pathname : `${window.location.pathname}/`;
-    return `https://servekerala.in${pathname}`;
+    return `https://www.servekerala.in${pathname}`;
   }
 
   function setIndexingAllowed(allowed) {
@@ -459,7 +459,7 @@
     document.getElementById('og-title').setAttribute('content', name);
     document.getElementById('og-desc').setAttribute('content', finalDesc.slice(0, 200));
     document.getElementById('og-url').setAttribute('content', canonicalUrl);
-    const ogImg = (data.coverImage && data.coverImage.url) || (data.logo && data.logo.url) || 'https://servekerala.in/assets/images/logo.png';
+    const ogImg = (data.coverImage && data.coverImage.url) || (data.logo && data.logo.url) || 'https://www.servekerala.in/assets/images/logo.png';
     const ogImgEl = document.getElementById('og-image');
     if (ogImgEl) ogImgEl.setAttribute('content', ogImg);
     const twTitleEl = document.getElementById('twitter-title');
@@ -524,8 +524,8 @@
         {
           "@type": "BreadcrumbList",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://servekerala.in/" },
-            { "@type": "ListItem", "position": 2, "name": "Services", "item": "https://servekerala.in/services/" },
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.servekerala.in/" },
+            { "@type": "ListItem", "position": 2, "name": "Services", "item": "https://www.servekerala.in/services/" },
             { "@type": "ListItem", "position": 3, "name": name, "item": canonicalUrl }
           ]
         }

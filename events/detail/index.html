@@ -6,14 +6,14 @@
   <title id="page-title">Event Details | ServeKerala.in</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta id="page-desc" name="description" content="Discover event details, dates, venue, and timings on ServeKerala.in.">
-  <link rel="canonical" id="canonical-tag" href="https://servekerala.in/events/">
+  <link rel="canonical" id="canonical-tag" href="https://www.servekerala.in/events/">
 
   <!-- Open Graph -->
   <meta id="og-title" property="og:title" content="Local Event in Kerala | ServeKerala.in">
   <meta id="og-desc" property="og:description" content="Event dates, timings, venue and ticket information.">
   <meta property="og:type" content="event">
-  <meta id="og-url" property="og:url" content="https://servekerala.in/events/">
-  <meta id="og-image" property="og:image" content="https://servekerala.in/assets/images/logo.png">
+  <meta id="og-url" property="og:url" content="https://www.servekerala.in/events/">
+  <meta id="og-image" property="og:image" content="https://www.servekerala.in/assets/images/logo.png">
 
   <!-- Main CSS -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&display=swap">
@@ -217,7 +217,7 @@
     function renderEventPage(event) {
       const pageTitle = `${event.title} – ${event.town}, ${event.district} | ServeKerala.in`;
       const pageDesc = `${event.title} in ${event.town}, ${event.district}, Kerala. Dates: ${window.formatEventDateRange(event.startDate, event.endDate)}. Venue: ${event.venue}. ${event.description.slice(0, 120)}...`;
-      const currentUrl = `https://servekerala.in/events/${event.slug || event.id}/`;
+      const currentUrl = `https://www.servekerala.in/events/${event.slug || event.id}/`;
 
       document.getElementById('page-title').textContent = pageTitle;
       document.getElementById('page-desc').setAttribute('content', pageDesc);
@@ -249,7 +249,7 @@
             "addressCountry": "IN"
           }
         },
-        "image": event.posterUrl || "https://servekerala.in/assets/images/logo.png",
+        "image": event.posterUrl || "https://www.servekerala.in/assets/images/logo.png",
         "description": event.description,
         "offers": {
           "@type": "Offer",
@@ -261,7 +261,7 @@
         "organizer": {
           "@type": "Organization",
           "name": event.organizer || "Community Organizer",
-          "url": "https://servekerala.in"
+          "url": "https://www.servekerala.in"
         }
       };
       document.getElementById('event-schema-json').textContent = JSON.stringify(schema, null, 2);

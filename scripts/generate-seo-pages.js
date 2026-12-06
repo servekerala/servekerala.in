@@ -135,13 +135,13 @@ function buildSocialTags(title, desc, url) {
   return `
   <meta property="og:title" content="${title}" />
   <meta property="og:description" content="${desc}" />
-  <meta property="og:image" content="https://servekerala.in/assets/images/logo.png" />
+  <meta property="og:image" content="https://www.servekerala.in/assets/images/logo.png" />
   <meta property="og:url" content="${url}" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${title}" />
   <meta name="twitter:description" content="${desc}" />
-  <meta name="twitter:image" content="https://servekerala.in/assets/images/logo.png" />`;
+  <meta name="twitter:image" content="https://www.servekerala.in/assets/images/logo.png" />`;
 }
 
 function buildBreadcrumbSchema(items) {
@@ -239,7 +239,7 @@ async function generatePages(approvedListings = []) {
           `;
         }).join('');
         
-        const middleUrl = `https://servekerala.in/${districtId}/${serviceSlug}/`;
+        const middleUrl = `https://www.servekerala.in/${districtId}/${serviceSlug}/`;
         let html = districtServiceTemplate
           .replace(/\{\{TITLE\}\}/g, title)
           .replace(/\{\{META_DESCRIPTION\}\}/g, metaDesc)
@@ -256,15 +256,15 @@ async function generatePages(approvedListings = []) {
         html = injectJsonLd(html, [
           { "@type": "CollectionPage", "name": h1, "description": metaDesc, "url": middleUrl },
           buildBreadcrumbSchema([
-            { name: "Home", url: "https://servekerala.in/" },
-            { name: district, url: `https://servekerala.in/${districtId}/` },
+            { name: "Home", url: "https://www.servekerala.in/" },
+            { name: district, url: `https://www.servekerala.in/${districtId}/` },
             { name: `${district} ${serviceName}`, url: middleUrl }
           ])
         ]);
           
         fs.writeFileSync(middleFile, html, 'utf8');
         console.log(`Generated Middle Hub: /${districtId}/${serviceSlug}/`);
-        generatedUrls.push(`https://servekerala.in/${districtId}/${serviceSlug}/`);
+        generatedUrls.push(`https://www.servekerala.in/${districtId}/${serviceSlug}/`);
       }
       
       for (const town of towns) {
@@ -302,7 +302,7 @@ async function generatePages(approvedListings = []) {
         const relatedServices = generateRelatedServices(serviceSlug, districtId, townSlug);
         
         
-        const pageUrl = `https://servekerala.in/${districtId}/${serviceSlug}/${townSlug}/`;
+        const pageUrl = `https://www.servekerala.in/${districtId}/${serviceSlug}/${townSlug}/`;
         const faqItems = [
           {
             q: "How should I confirm a provider is right for my job?",
@@ -352,8 +352,8 @@ async function generatePages(approvedListings = []) {
             "url": pageUrl
           },
           buildBreadcrumbSchema([
-            { name: "Home", url: "https://servekerala.in/" },
-            { name: `${district} ${serviceName}s`, url: `https://servekerala.in/${districtId}/${serviceSlug}/` },
+            { name: "Home", url: "https://www.servekerala.in/" },
+            { name: `${district} ${serviceName}s`, url: `https://www.servekerala.in/${districtId}/${serviceSlug}/` },
             { name: town, url: pageUrl }
           ]),
           {
@@ -375,7 +375,7 @@ async function generatePages(approvedListings = []) {
               "@type": "ListItem",
               "position": idx + 1,
               "name": item.name || 'Local Provider',
-              "url": `https://servekerala.in/listing/${encodeURIComponent(item.id)}/`
+              "url": `https://www.servekerala.in/listing/${encodeURIComponent(item.id)}/`
             }))
           });
         }
@@ -401,7 +401,7 @@ async function generatePages(approvedListings = []) {
         fs.writeFileSync(targetFile, html, 'utf8');
         console.log(`Generated: /${districtId}/${serviceSlug}/${townSlug}/`);
         
-        generatedUrls.push(`https://servekerala.in/${districtId}/${serviceSlug}/${townSlug}/`);
+        generatedUrls.push(`https://www.servekerala.in/${districtId}/${serviceSlug}/${townSlug}/`);
       }
     }
     
@@ -428,7 +428,7 @@ async function generatePages(approvedListings = []) {
           `;
         }).join('');
         
-        const townUrl = `https://servekerala.in/${districtId}/${townSlug}/`;
+        const townUrl = `https://www.servekerala.in/${districtId}/${townSlug}/`;
         let html = townHubTemplate
           .replace(/\{\{TITLE\}\}/g, title)
           .replace(/\{\{META_DESCRIPTION\}\}/g, metaDesc)
@@ -444,15 +444,15 @@ async function generatePages(approvedListings = []) {
         html = injectJsonLd(html, [
           { "@type": "CollectionPage", "name": h1, "description": metaDesc, "url": townUrl },
           buildBreadcrumbSchema([
-            { name: "Home", url: "https://servekerala.in/" },
-            { name: district, url: `https://servekerala.in/${districtId}/` },
+            { name: "Home", url: "https://www.servekerala.in/" },
+            { name: district, url: `https://www.servekerala.in/${districtId}/` },
             { name: town, url: townUrl }
           ])
         ]);
           
         fs.writeFileSync(targetFile, html, 'utf8');
         console.log(`Generated Town Hub: /${districtId}/${townSlug}/`);
-        generatedUrls.push(`https://servekerala.in/${districtId}/${townSlug}/`);
+        generatedUrls.push(`https://www.servekerala.in/${districtId}/${townSlug}/`);
       }
     }
     
@@ -481,7 +481,7 @@ async function generatePages(approvedListings = []) {
         return `<li><a href="/${districtId}/${t.toLowerCase()}/" style="color: var(--primary); text-decoration: none;">➜ ${t}</a></li>`;
       }).join('');
       
-      const districtUrl = `https://servekerala.in/${districtId}/`;
+      const districtUrl = `https://www.servekerala.in/${districtId}/`;
       let html = districtTemplate
         .replace(/\{\{TITLE\}\}/g, title)
         .replace(/\{\{META_DESCRIPTION\}\}/g, metaDesc)
@@ -497,14 +497,14 @@ async function generatePages(approvedListings = []) {
       html = injectJsonLd(html, [
         { "@type": "CollectionPage", "name": h1, "description": metaDesc, "url": districtUrl },
         buildBreadcrumbSchema([
-          { name: "Home", url: "https://servekerala.in/" },
+          { name: "Home", url: "https://www.servekerala.in/" },
           { name: district, url: districtUrl }
         ])
       ]);
         
       fs.writeFileSync(targetFile, html, 'utf8');
       console.log(`Generated District Hub: /${districtId}/`);
-      generatedUrls.push(`https://servekerala.in/${districtId}/`);
+      generatedUrls.push(`https://www.servekerala.in/${districtId}/`);
     }
   }
   

@@ -33,7 +33,7 @@ function getHtmlFiles(dir, fileList = []) {
       const robotsTag = html.match(/<meta\s+name=["']robots["']\s+content=["']([^"']+)["'][^>]*>/i);
       const canonicalTag = html.match(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["'][^>]*>/i);
       const urlPath = relativePath.replace(/\\/g, '/').replace(/\/index\.html$/, '/').replace(/^index\.html$/, '');
-      const expectedUrl = `https://servekerala.in/${urlPath}`;
+      const expectedUrl = `https://www.servekerala.in/${urlPath}`;
 
       if (robotsTag && /\bnoindex\b/i.test(robotsTag[1])) continue;
       if (canonicalTag && canonicalTag[1].replace(/\/$/, '') !== expectedUrl.replace(/\/$/, '')) continue;
@@ -61,7 +61,7 @@ htmlFiles.sort((a, b) => {
 
 for (const relPath of htmlFiles) {
   let urlPath = relPath.replace(/\\/g, '/').replace(/\/index\.html$/, '/').replace(/^index\.html$/, '');
-  const fullUrl = `https://servekerala.in/${urlPath}`;
+  const fullUrl = `https://www.servekerala.in/${urlPath}`;
   
   // Determine priority based on depth
   let priority = '0.7';

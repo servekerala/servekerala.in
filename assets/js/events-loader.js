@@ -213,7 +213,7 @@
     const badge = window.getEventDateBadge(event.startDate);
     const dateRangeStr = window.formatEventDateRange(event.startDate, event.endDate);
     const detailUrl = `/events/${event.slug || event.id}/`;
-    const shareText = `Check out this upcoming event in ${event.town}, ${event.district}: "${event.title}" on ServeKerala: https://servekerala.in${detailUrl}`;
+    const shareText = `Check out this upcoming event in ${event.town}, ${event.district}: "${event.title}" on ServeKerala: https://www.servekerala.in${detailUrl}`;
     const waShareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
 
     const poster = event.posterUrl || 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=600&q=80';

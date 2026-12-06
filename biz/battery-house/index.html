@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <title id="page-title">Battery House | Pathanamthitta, Kerala | ServeKerala.in</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="canonical" href="https://servekerala.in/biz/battery-house/" />
+  <link rel="canonical" href="https://www.servekerala.in/biz/battery-house/" />
   <meta id="page-description" name="description" content="Battery House Thiruvalla is a trusted inverter and battery dealer serving Thiruvalla and nearby areas in Pathanamthitta, Kerala. We provide inverter batteries, " />
   <meta id="page-keywords" name="keywords" content="local services kerala" />
   <meta name="author" content="ServeKerala.in" />
@@ -13,12 +13,12 @@
   <meta id="og-title" property="og:title" content="Battery House" />
   <meta id="og-desc" property="og:description" content="Battery House Thiruvalla is a trusted inverter and battery dealer serving Thiruvalla and nearby areas in Pathanamthitta, Kerala. We provide inverter batteries, " />
   <meta property="og:type" content="business.business" />
-  <meta id="og-url" property="og:url" content="https://servekerala.in/biz/battery-house/" />
-  <meta id="og-image" property="og:image" content="https://servekerala.in/assets/images/logo.png" />
+  <meta id="og-url" property="og:url" content="https://www.servekerala.in/biz/battery-house/" />
+  <meta id="og-image" property="og:image" content="https://www.servekerala.in/assets/images/logo.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta id="twitter-title" name="twitter:title" content="Battery House" />
   <meta id="twitter-desc" name="twitter:description" content="Battery House Thiruvalla is a trusted inverter and battery dealer serving Thiruvalla and nearby areas in Pathanamthitta, Kerala. We provide inverter batteries, " />
-  <meta id="twitter-image" name="twitter:image" content="https://servekerala.in/assets/images/logo.png" />
+  <meta id="twitter-image" name="twitter:image" content="https://www.servekerala.in/assets/images/logo.png" />
 
   <!-- Google Fonts & Main CSS -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,7 +47,7 @@
       "@type": "HomeAndConstructionBusiness",
       "name": "Battery House",
       "description": "Battery House Thiruvalla is a trusted inverter and battery dealer serving Thiruvalla and nearby areas in Pathanamthitta, Kerala. We provide inverter batteries, UPS batteries, car batteries, two-wheeler batteries, solar batteries, tubular batteries, battery replacement and inverter battery solutions for homes, offices, shops, businesses and vehicles. Customers can get expert guidance for selecting the right battery, battery installation, replacement and maintenance. We serve Thiruvalla, Kuttoor, Kaviyoor, Niranam, Nedumpuram, Manjoor, Mallappally and nearby areas.",
-      "url": "https://servekerala.in/biz/battery-house/",
+      "url": "https://www.servekerala.in/biz/battery-house/",
       "telephone": "+919447455370",
       "areaServed": [
         {
@@ -101,19 +101,19 @@
           "@type": "ListItem",
           "position": 1,
           "name": "Home",
-          "item": "https://servekerala.in/"
+          "item": "https://www.servekerala.in/"
         },
         {
           "@type": "ListItem",
           "position": 2,
           "name": "Services",
-          "item": "https://servekerala.in/services/"
+          "item": "https://www.servekerala.in/services/"
         },
         {
           "@type": "ListItem",
           "position": 3,
           "name": "Battery House",
-          "item": "https://servekerala.in/biz/battery-house/"
+          "item": "https://www.servekerala.in/biz/battery-house/"
         }
       ]
     }
@@ -345,10 +345,10 @@
       const vanity = (data.slug && String(data.slug).trim())
         ? String(data.slug).trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '')
         : String(data.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      if (vanity) return `https://servekerala.in/biz/${encodeURIComponent(vanity)}/`;
+      if (vanity) return `https://www.servekerala.in/biz/${encodeURIComponent(vanity)}/`;
     }
     const pathname = window.location.pathname.endsWith('/') ? window.location.pathname : `${window.location.pathname}/`;
-    return `https://servekerala.in${pathname}`;
+    return `https://www.servekerala.in${pathname}`;
   }
 
   function setIndexingAllowed(allowed) {
@@ -459,7 +459,7 @@
     document.getElementById('og-title').setAttribute('content', name);
     document.getElementById('og-desc').setAttribute('content', finalDesc.slice(0, 200));
     document.getElementById('og-url').setAttribute('content', canonicalUrl);
-    const ogImg = (data.coverImage && data.coverImage.url) || (data.logo && data.logo.url) || 'https://servekerala.in/assets/images/logo.png';
+    const ogImg = (data.coverImage && data.coverImage.url) || (data.logo && data.logo.url) || 'https://www.servekerala.in/assets/images/logo.png';
     const ogImgEl = document.getElementById('og-image');
     if (ogImgEl) ogImgEl.setAttribute('content', ogImg);
     const twTitleEl = document.getElementById('twitter-title');
@@ -524,8 +524,8 @@
         {
           "@type": "BreadcrumbList",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://servekerala.in/" },
-            { "@type": "ListItem", "position": 2, "name": "Services", "item": "https://servekerala.in/services/" },
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.servekerala.in/" },
+            { "@type": "ListItem", "position": 2, "name": "Services", "item": "https://www.servekerala.in/services/" },
             { "@type": "ListItem", "position": 3, "name": name, "item": canonicalUrl }
           ]
         }

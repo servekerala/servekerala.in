@@ -107,10 +107,10 @@ async function run() {
     const category = String(item.category || '').toLowerCase();
     const phone = item.phone || '';
     const whatsapp = item.whatsapp || phone;
-    const canonicalUrl = `https://servekerala.in/biz/${encodeURIComponent(vanitySlug)}/`;
+    const canonicalUrl = `https://www.servekerala.in/biz/${encodeURIComponent(vanitySlug)}/`;
     const title = item.seoTitle || `${name} | ${district}, Kerala | ServeKerala.in`;
     const metaDesc = (item.seoDescription || desc).replace(/\s+/g, ' ').slice(0, 160);
-    const ogImg = (item.coverImage && item.coverImage.url) || (item.logo && item.logo.url) || 'https://servekerala.in/assets/images/logo.png';
+    const ogImg = (item.coverImage && item.coverImage.url) || (item.logo && item.logo.url) || 'https://www.servekerala.in/assets/images/logo.png';
     const areaList = String(item.towns || district).split(',').map(s => formatDistrict(s.trim())).filter(Boolean);
 
     const ld = {
@@ -133,8 +133,8 @@ async function run() {
         {
           "@type": "BreadcrumbList",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://servekerala.in/" },
-            { "@type": "ListItem", "position": 2, "name": "Services", "item": "https://servekerala.in/services/" },
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.servekerala.in/" },
+            { "@type": "ListItem", "position": 2, "name": "Services", "item": "https://www.servekerala.in/services/" },
             { "@type": "ListItem", "position": 3, "name": name, "item": canonicalUrl }
           ]
         }
@@ -160,7 +160,7 @@ async function run() {
 
     let html = template
       .replace(/<title id="page-title">.*?<\/title>/is, `<title id="page-title">${escapeHtml(title)}</title>`)
-      .replace(/<link rel="canonical" href="https:\/\/servekerala\.in\/listing\/" \/>/i, `<link rel="canonical" href="${canonicalUrl}" />`)
+      .replace(/<link rel="canonical" href="[^"]*" \/>/i, `<link rel="canonical" href="${canonicalUrl}" />`)
       .replace(/<meta id="page-description" name="description" content=".*?" \/>/i, `<meta id="page-description" name="description" content="${escapeHtml(metaDesc)}" />`)
       .replace(/<meta id="og-title" property="og:title" content=".*?" \/>/i, `<meta id="og-title" property="og:title" content="${escapeHtml(name)}" />`)
       .replace(/<meta id="og-desc" property="og:description" content=".*?" \/>/i, `<meta id="og-desc" property="og:description" content="${escapeHtml(metaDesc)}" />`)
