@@ -30,7 +30,27 @@
   };
 
   // Provider credentials must never be stored in browser storage or Firestore.
-  const serperApiKey = '';
+  // The Serper key lives only in Vercel (SERPER_API_KEY); the browser just asks whether it is set.
+  let serpServerReady = false;
+
+  async function checkSerpServer() {
+    try {
+      const r = await fetch('/api/admin/serp-check', { credentials: 'same-origin', cache: 'no-store' });
+      serpServerReady = r.ok && (await r.json()).configured === true;
+    } catch (_) {
+      serpServerReady = false;
+    }
+    return serpServerReady;
+  }
+
+  async function postSerpCheck(payload) {
+    return fetch('/api/admin/serp-check', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
 
   // Configuration & Competitors
   const DOMAINS = [
@@ -612,6 +632,7 @@
 
   // Load Initial Data from Firestore or Defaults
   async function loadData() {
+    await checkSerpServer();
     try {
       if (window.db) {
         // Load API Keys and Global SEO Settings
@@ -982,9 +1003,13 @@
           </div>
         </div>
         <div class="sk-semrush-actions">
-          <button type="button" id="btn-run-serp-scan" class="btn btn-primary" disabled title="Automated SERP scans are disabled in free mode" style="background:#64748b; border-color:#64748b; font-weight:700; display:inline-flex; align-items:center; gap:6px; cursor:not-allowed;">
-            <span>📥</span><span>Import search data in SEO tools</span>
-          </button>
+          ${serpServerReady ? `
+          <button type="button" id="btn-run-serp-scan" class="btn btn-primary" title="Checks each tracked keyword on Google India via Serper (uses Serper credits)" style="font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+            <span>⚡</span><span>Run Live Google Scan</span>
+          </button>` : `
+          <button type="button" id="btn-run-serp-scan" class="btn btn-primary" disabled title="Add SERPER_API_KEY in Vercel to enable live Google scans" style="background:#64748b; border-color:#64748b; font-weight:700; display:inline-flex; align-items:center; gap:6px; cursor:not-allowed;">
+            <span>🔒</span><span>Live scan off: add SERPER_API_KEY in Vercel</span>
+          </button>`}
           <button type="button" id="btn-open-add-kw" class="btn btn-outline" style="background:rgba(255,255,255,0.12); border-color:rgba(255,255,255,0.25); color:#fff; font-weight:600;">
             ➕ Add Keyword
           </button>
@@ -1780,17 +1805,18 @@
 
     // Never simulate rankings. Use Search Console imports for first-party data
     // and Semrush CSV/manual observations for competitor comparisons.
-    if (!serperApiKey) {
-      if (text) text.textContent = 'Automatic SERP checks are disabled. Import a Search Console CSV or Semrush Positions CSV to add real data.';
+    if (!serpServerReady) {
+      if (text) text.textContent = 'Live Google scans are off. Add SERPER_API_KEY in Vercel (Settings → Environment Variables) and redeploy.';
       if (banner) banner.style.display = 'block';
       if (btn) btn.disabled = false;
       isScanning = false;
       return;
     }
 
-    // Check if Serper.dev API Key is set for REAL Google SERP Scans
-    if (serperApiKey) {
+    {
       if (text) text.textContent = `🟢 Querying Live Google India servers via Serper API...`;
+      let checked = 0;
+      let stopMessage = '';
 
       // Scan all tracked keywords live via Serper API
       const scanLimit = totalKw;
@@ -1808,23 +1834,18 @@
             competitors: ['justdial.com', 'sulekha.com', 'indiamart.com', 'naatilepani.com']
           };
 
-          let res = await fetch('/api/admin/serp-check/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          }).catch(() => null);
+          const res = await postSerpCheck(payload).catch(() => null);
+          const data = res ? await res.json().catch(() => ({})) : {};
 
-          if (!res || res.status === 404) {
-            res = await fetch('/api/admin/serp-check', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
-            }).catch(() => null);
+          // Session expired, key rejected or credits used up: stop instead of failing every keyword.
+          if (res && (res.status === 401 || res.status === 503 || (res.status === 502 && data.error !== 'SERPER_UNREACHABLE'))) {
+            stopMessage = data.message || `Scan stopped (HTTP ${res.status}).`;
+            break;
           }
 
           if (res && res.ok) {
-            const data = await res.json();
             if (data.success && data.live) {
+              checked++;
               kw.prevPosition = kw.position;
               kw.position = (data.position && data.position > 0) ? data.position : null;
               kw.competitors = {
@@ -1844,50 +1865,19 @@
         await new Promise(r => setTimeout(r, 200));
       }
 
-      if (window.db) {
-        trackedKeywords.forEach(kw => {
-          window.db.collection('seo_tracker_keywords').doc(kw.id).set(kw).catch(() => {});
-        });
+      const summary = stopMessage
+        ? `⚠️ ${stopMessage} Checked ${checked} of ${scanLimit} keywords.`
+        : `✅ Live Scan Complete! Checked ${checked} of ${scanLimit} keywords on Google India.`;
+      if (text) text.textContent = summary;
+
+      // Nothing was checked: keep the message on screen and record no scan run.
+      if (checked === 0) {
+        if (btn) btn.disabled = false;
+        isScanning = false;
+        return;
       }
-
-      if (text) text.textContent = `✅ Live Scan Complete! Verified all ${scanLimit} keywords directly from Google India.`;
-    } else {
-      // Fallback Smart Local Simulation
-      for (let i = 0; i <= totalKw; i++) {
-        const p = Math.round((i / totalKw) * 100);
-        if (bar) bar.style.width = `${p}%`;
-        if (pct) pct.textContent = `${p}%`;
-        if (text && i < totalKw) {
-          text.textContent = `⚡ Scanning positions: "${trackedKeywords[i].keyword}"...`;
-        }
-        await new Promise(r => setTimeout(r, 35));
-      }
-
-      trackedKeywords = trackedKeywords.map(kw => {
-        const prev = kw.position;
-        let next = prev;
-        const roll = Math.random();
-
-        if (roll < 0.35 && prev > 1) {
-          next = prev - 1;
-        } else if (roll > 0.85 && prev < 8) {
-          next = prev + 1;
-        }
-
-        const comp = { ...kw.competitors };
-        if (comp['justdial.com'] && Math.random() < 0.2) {
-          comp['justdial.com'] = Math.max(1, comp['justdial.com'] + (Math.random() < 0.5 ? 1 : -1));
-        }
-
-        return {
-          ...kw,
-          prevPosition: prev,
-          position: next,
-          competitors: comp
-        };
-      });
-
-      if (text) text.textContent = `✅ Scan Complete! (Tip: Enter free Serper.dev key above to enable real Google searches).`;
+      // Partly done: the page re-renders below, so repeat the reason once it has.
+      if (stopMessage) setTimeout(() => alert(summary), 800);
     }
 
     // Save updated positions to Firestore
@@ -1960,10 +1950,8 @@
 
   // Test Serper.dev API Key on 1 Real Keyword
   async function testSerperApiKey() {
-    const input = document.getElementById('sk-serper-key-input');
-    const key = (input ? input.value.trim() : '') || serperApiKey;
-    if (!key) {
-      alert('Please enter a Serper.dev API Key first.\nGet one free (2,500 queries/mo) at https://serper.dev');
+    if (!(await checkSerpServer())) {
+      alert('Live Google scans are off.\nAdd SERPER_API_KEY in Vercel (Settings → Environment Variables) and redeploy.');
       return;
     }
 
@@ -1980,19 +1968,7 @@
         competitors: ['justdial.com', 'sulekha.com', 'indiamart.com', 'naatilepani.com']
       };
 
-      let res = await fetch('/api/admin/serp-check/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }).catch(() => null);
-
-      if (!res || res.status === 404) {
-        res = await fetch('/api/admin/serp-check', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-      }
+      const res = await postSerpCheck(payload);
 
       let data;
       try {
@@ -2002,7 +1978,7 @@
         throw new Error(res.status === 404 ? 'Endpoint /api/admin/serp-check returned 404. Restarting dev-server...' : (text.slice(0, 100) || jsonErr.message));
       }
       if (data.success && data.live) {
-        alert(`🎉 Live Google SERP Connection SUCCESSFUL!\n\nKeyword: "${data.keyword}"\nGoogle Scanned Results: ${data.totalScanned}\nServeKerala Position: ${data.position ? '#' + data.position : 'Not in top ' + data.totalScanned}\nJustdial Position: #${data.competitors['justdial.com'] || '—'}\nSulekha Position: #${data.competitors['sulekha.com'] || '—'}\n\nYour API key is working and live Google queries are active!`);
+        alert(`🎉 Live Google SERP Connection SUCCESSFUL!\n\nKeyword: "${data.keyword}"\nGoogle Scanned Results: ${data.totalScanned}\nServeKerala Position: ${data.position ? '#' + data.position : 'Not in top ' + data.totalScanned}\nJustdial Position: #${data.competitors['justdial.com'] || '—'}\nSulekha Position: #${data.competitors['sulekha.com'] || '—'}\n\nLive Google queries are working.`);
         renderSuite();
       } else {
         alert(`❌ Connection Error: ${data.message || data.error || 'Failed to query live Google.'}`);

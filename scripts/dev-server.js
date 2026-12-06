@@ -88,7 +88,7 @@ const server = http.createServer((req, res) => {
   }
 
   // Live Google SERP Checker API Endpoint
-  if ((pathname === '/api/admin/serp-check' || pathname === '/api/admin/serp-check/') && req.method === 'POST') {
+  if (pathname === '/api/admin/serp-check' || pathname === '/api/admin/serp-check/') {
     let body = '';
     req.on('data', chunk => {
       body += chunk;
@@ -99,6 +99,7 @@ const server = http.createServer((req, res) => {
         req.body = JSON.parse(body || '{}');
         const handler = require('../api/admin/serp-check');
         const response = {
+          setHeader(k, v) { res.setHeader(k, v); },
           status(code) { res.statusCode = code; return this; },
           json(payload) {
             res.setHeader('Content-Type', 'application/json; charset=utf-8');
