@@ -505,15 +505,12 @@ if (typeof firebase !== 'undefined') {
               submitBtn.textContent = 'Sign In';
             }
             try {
-              let fbToken = null;
-              if (userCred && userCred.user) {
-                fbToken = await userCred.user.getIdToken();
-              }
-              // Sync server session cookie
+              // Exchange the fresh Firebase ID token for a signed server session cookie
+              const idToken = userCred && userCred.user ? await userCred.user.getIdToken() : null;
               await fetch('/api/admin/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username: email, password, fbToken, fbAuthSuccess: true })
+                body: JSON.stringify({ idToken })
               });
             } catch (syncErr) {
               console.warn('Server session sync note:', syncErr);

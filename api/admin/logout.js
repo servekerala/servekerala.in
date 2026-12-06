@@ -1,5 +1,7 @@
+const { clearSessionCookieHeader } = require('../_lib/admin-auth');
+
 module.exports = async (req, res) => {
-  res.setHeader('Set-Cookie', 'sk_admin_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+  res.setHeader('Set-Cookie', clearSessionCookieHeader());
   if (req.method === 'GET') {
     res.writeHead(302, { Location: '/admin/login/' });
     return res.end();

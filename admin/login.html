@@ -393,27 +393,40 @@
       submitBtn.innerHTML = '<span>Verifying credentials...</span>';
 
       const fbEmail = username.includes('@') ? username : 'servekerala.in@gmail.com';
-      let fbToken = null;
-      let fbAuthSuccess = false;
 
-      // Client-side Firebase Auth sync (for seamless Firestore interaction)
-      if (typeof firebase !== 'undefined' && firebase.auth) {
-        try {
-          const userCred = await firebase.auth().signInWithEmailAndPassword(fbEmail, password);
-          if (userCred && userCred.user) {
-            fbToken = await userCred.user.getIdToken();
-            fbAuthSuccess = true;
-          }
-        } catch (fbErr) {
-          console.warn('Firebase client sign-in notice:', fbErr.message);
-        }
+      // 1. Sign in with Firebase Auth. The server verifies the resulting ID token;
+      //    it never sees or checks the password itself.
+      let idToken = null;
+      try {
+        if (typeof firebase === 'undefined' || !firebase.auth) throw { code: 'sdk-missing' };
+        const userCred = await firebase.auth().signInWithEmailAndPassword(fbEmail, password);
+        idToken = await userCred.user.getIdToken();
+      } catch (fbErr) {
+        const messages = {
+          'auth/invalid-credential': 'Incorrect email or password. Please try again.',
+          'auth/wrong-password': 'Incorrect email or password. Please try again.',
+          'auth/user-not-found': 'Incorrect email or password. Please try again.',
+          'auth/invalid-email': 'Please enter a valid admin email address.',
+          'auth/too-many-requests': 'Too many failed attempts. Access is temporarily blocked; try again later.',
+          'auth/network-request-failed': 'Network error. Check your connection and try again.',
+          'sdk-missing': 'Sign-in service did not load. Refresh the page and try again.'
+        };
+        alertBox.textContent = messages[fbErr && fbErr.code] || 'Sign-in failed. Please try again.';
+        alertBox.className = 'login-alert login-alert-error';
+        alertBox.style.display = 'block';
+        pwdInput.value = '';
+        pwdInput.focus();
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Sign In to Dashboard</span><span>&rarr;</span>';
+        return;
       }
 
+      // 2. Exchange the fresh ID token for a signed admin session cookie
       try {
         const response = await fetch('/api/admin/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password, fbToken, fbAuthSuccess })
+          body: JSON.stringify({ idToken })
         });
 
         const data = await response.json();

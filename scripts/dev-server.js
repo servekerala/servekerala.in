@@ -15,7 +15,7 @@ if (fs.existsSync(envPath)) {
 
 const PORT = process.env.PORT || 3000;
 const ROOT = path.resolve(__dirname, '..');
-const ADMIN_SECRET = 'sk_sec_servekerala_admin_2026';
+const adminAuth = require('../api/_lib/admin-auth');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -114,32 +114,32 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 2. Server-Level Authentication API Endpoints
+  // 2. Server-Level Authentication API Endpoints (same handlers as the deployed Vercel functions)
   if (req.method === 'POST' && (pathname === '/api/admin/login' || pathname === '/api/admin/login/')) {
     let body = '';
-    req.on('data', chunk => { body += chunk; });
-    req.on('end', () => {
-      try {
-        const { username, password, fbToken, fbAuthSuccess } = JSON.parse(body || '{}');
-        const validUser = process.env.ADMIN_USER || 'admin';
-        const validPass = process.env.ADMIN_PASSWORD || 'servekerala2026';
-        const isMasterValid = ((username === validUser || username === 'servekerala.in@gmail.com') && password === validPass);
-        const isFbValid = Boolean(fbAuthSuccess === true && fbToken);
-        const isValid = isMasterValid || isFbValid;
-
-        if (isValid) {
-          res.writeHead(200, {
-            'Content-Type': 'application/json',
-            'Set-Cookie': `sk_admin_session=${ADMIN_SECRET}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400`
-          });
-          res.end(JSON.stringify({ success: true, redirect: '/admin/' }));
-        } else {
-          res.writeHead(401, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, error: 'Incorrect email/username or password. Please try again.' }));
+    req.on('data', chunk => {
+      body += chunk;
+      if (body.length > 16 * 1024) req.destroy();
+    });
+    req.on('end', async () => {
+      const response = {
+        status(code) { res.statusCode = code; return this; },
+        setHeader(name, value) { res.setHeader(name, value); },
+        json(payload) {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify(payload));
         }
+      };
+      try {
+        req.body = JSON.parse(body || '{}');
+      } catch {
+        return response.status(400).json({ success: false, error: 'Malformed JSON.' });
+      }
+      try {
+        await require('../api/admin/login')(req, response);
       } catch (err) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, error: 'Malformed JSON.' }));
+        console.error('Admin login error:', err);
+        response.status(500).json({ success: false, error: 'Server error.' });
       }
     });
     return;
@@ -148,7 +148,7 @@ const server = http.createServer((req, res) => {
   if (pathname === '/api/admin/logout' || pathname === '/admin/logout' || pathname === '/admin/logout/') {
     res.writeHead(302, {
       'Location': '/admin/login/',
-      'Set-Cookie': 'sk_admin_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'
+      'Set-Cookie': adminAuth.clearSessionCookieHeader()
     });
     res.end();
     return;
@@ -156,8 +156,7 @@ const server = http.createServer((req, res) => {
 
   // 3. Server-Level Protection for /admin
   if (pathname === '/admin' || pathname === '/admin/' || pathname === '/admin/index.html') {
-    const cookies = parseCookies(req);
-    const isAuthenticated = cookies['sk_admin_session'] === ADMIN_SECRET;
+    const isAuthenticated = adminAuth.verifySessionValue(adminAuth.readSessionCookie(req.headers.cookie));
 
     if (!isAuthenticated) {
       res.writeHead(302, { 'Location': '/admin/login/' });
