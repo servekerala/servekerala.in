@@ -183,6 +183,26 @@ async function run() {
   }
 
   console.log(`\nPre-rendered ${count} approved listing pages.`);
+  writeServicesDirectory(approved);
+}
+
+// Writes the approved businesses into /services/ between the SK_LISTED markers, so search
+// engines and no-JS visitors see real businesses. listed-businesses.js refreshes them live.
+function writeServicesDirectory(approved) {
+  const servicesPath = path.join(rootDir, 'services', 'index.html');
+  if (!approved.length || !fs.existsSync(servicesPath)) return; // a failed fetch must not wipe the cards
+  const LB = require('../assets/js/listed-businesses.js');
+  const listings = LB.sortListings(LB.dedupe(approved));
+  const urls = LB.profileUrls(listings);
+  const cards = listings.map(l => LB.cardHTML(l, urls[l.id])).join('\n');
+  const page = fs.readFileSync(servicesPath, 'utf8');
+  const re = /<!-- SK_LISTED_START -->[\s\S]*?<!-- SK_LISTED_END -->/;
+  if (!re.test(page)) return console.warn('services/index.html has no SK_LISTED markers; skipped.');
+  const out = page
+    .replace(re, () => `<!-- SK_LISTED_START -->\n${cards}\n<!-- SK_LISTED_END -->`)
+    .replace(/<span data-sk-listed-count>[^<]*<\/span>/, `<span data-sk-listed-count>${listings.length}</span>`);
+  fs.writeFileSync(servicesPath, out, 'utf8');
+  console.log(`Wrote ${listings.length} listed businesses into /services/.`);
 }
 
 run().catch(console.error);

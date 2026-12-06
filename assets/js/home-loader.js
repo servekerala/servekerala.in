@@ -71,15 +71,16 @@ if (typeof firebase !== 'undefined') {
     const bTrack = document.getElementById('featured-slider-track');
     const bContainer = document.getElementById('featured-slider-container');
     if (bTrack) {
+      // All approved listings, featured ones first, so the slider is never near-empty while
+      // only a few businesses are marked featured.
       db.collection('listings')
         .where('status', '==', 'approved')
-        .where('isFeatured', '==', true)
         .get()
         .then((querySnapshot) => {
           let listings = [];
           querySnapshot.forEach((doc) => { listings.push({ id: doc.id, ...doc.data() }); });
           listings = dedupeFeaturedBusinesses(listings);
-          listings.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+          listings.sort((a, b) => ((b.isFeatured === true) - (a.isFeatured === true)) || ((b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
           const sliderListings = listings.slice(0, 10);
           
           if (sliderListings.length === 0) {
@@ -122,7 +123,7 @@ if (typeof firebase !== 'undefined') {
         ? `<a href="tel:${String(listing.phone).replace(/[^0-9+]/g, '')}" class="btn btn-primary" style="padding: 9px 16px; font-size: 13.5px; border-radius: 999px;">📞 Call</a>`
         : '';
       const whatsappHTML = (listing.whatsapp || listing.phone)
-        ? `<a href="${smartWa}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="padding: 9px 16px; font-size: 13.5px; border-radius: 999px; border-color: #16A34A; color: #15803d;">💬 WhatsApp</a>`
+        ? `<a href="${escapeFeaturedHtml(smartWa)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="padding: 9px 16px; font-size: 13.5px; border-radius: 999px; border-color: #16A34A; color: #15803d;">💬 WhatsApp</a>`
         : '';
       const quoteData = JSON.stringify({
         businessId: listing.id,
@@ -134,18 +135,22 @@ if (typeof firebase !== 'undefined') {
       }).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
       box.innerHTML = `
-        <h3>${listing.name || 'Local provider'} <span class="verified-badge">Listed</span></h3>
+        <h3>${escapeFeaturedHtml(listing.name || 'Local provider')} <span class="verified-badge">Listed</span></h3>
         ${ratingHTML}
-        <p class="provider-meta" style="min-height: 52px; color: var(--text-muted); font-size: 14px; margin-bottom: 16px;">${desc || 'Contact this provider to ask about services and availability.'}</p>
+        <p class="provider-meta" style="min-height: 52px; color: var(--text-muted); font-size: 14px; margin-bottom: 16px;">${escapeFeaturedHtml(desc || 'Contact this provider to ask about services and availability.')}</p>
         <div class="action-buttons" style="display: flex; gap: 8px; flex-wrap: wrap;">
           ${phoneHTML}
           ${whatsappHTML}
           <button type="button" class="btn btn-primary" style="padding: 9px 16px; font-size: 13.5px; border-radius: 999px; background: #0B3B2C; border: none; cursor: pointer;" data-quote="${quoteData}" onclick="if(typeof openQuoteModal==='function')openQuoteModal(JSON.parse(this.dataset.quote))">⚡ Get Quote</button>
-          <a href="${profileLink}" class="btn btn-outline" style="padding: 9px 16px; font-size: 13.5px; border-radius: 999px;">Profile</a>
+          <a href="${escapeFeaturedHtml(profileLink)}" class="btn btn-outline" style="padding: 9px 16px; font-size: 13.5px; border-radius: 999px;">Profile</a>
         </div>
       `;
       container.appendChild(box);
     });
+  }
+
+  function escapeFeaturedHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
   }
 
   function normalizeFeaturedValue(value) {

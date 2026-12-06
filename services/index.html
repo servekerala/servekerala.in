@@ -36,6 +36,7 @@
   <script src="/assets/js/search-dictionary.js?v=2.0" defer></script>
   <script src="/assets/js/search-engine.js?v=2.0" defer></script>
   <script src="/assets/js/search.js?v=3.0" defer></script>
+  <script src="/assets/js/listed-businesses.js?v=1.0" defer></script>
   <script src="/assets/js/i18n.js?v=26.0" defer></script>
 
   <!-- ================= GOOGLE TAG MANAGER ================= -->
@@ -205,6 +206,117 @@
 
       <!-- No Results / Nearby Town Alternatives Container -->
       <div id="smart-search-empty" style="display: none; background: #ffffff; border: 1.5px dashed var(--sk-border-strong); border-radius: 16px; padding: 40px 24px; text-align: center;"></div>
+    </div>
+
+    <!-- ===== LISTED BUSINESSES (all approved listings; build fills SK_LISTED for search engines) ===== -->
+    <div id="sk-listed-businesses" data-sk-listed-businesses data-filters style="margin-bottom: 52px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+        <div>
+          <h2 style="margin: 0 0 6px;">Listed Businesses <span style="font-size:15px; font-weight:700; color:var(--sk-ink-muted);">(<span data-sk-listed-count>5</span>)</span></h2>
+          <p style="color: var(--sk-ink-muted); margin: 0;">Approved local businesses on ServeKerala. Call or WhatsApp them directly — no commission.</p>
+        </div>
+        <a href="/list-your-business/" class="btn btn-outline" style="font-size:13px; padding:8px 16px; border-radius:999px;">+ List your business free</a>
+      </div>
+      <div class="sk-filter-bar" data-sk-listed-filters style="display:none; margin-bottom:18px;"></div>
+      <div class="grid grid-3" data-sk-listed-grid>
+<!-- SK_LISTED_START -->
+
+      <article class="sk-provider-card" style="text-align:left; height:100%;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+            <h3 style="margin:0; font-size:17px; font-weight:800; color:var(--sk-ink);">
+              <a href="/biz/aqua-wellness/" style="color:inherit; text-decoration:none;">Aqua Wellness</a>
+            </h3>
+            <div><span class="sk-trust-badge sk-trust-badge-unverified">📍 Listed</span></div>
+          </div>
+          <div style="font-size:12.5px; color:var(--sk-emerald); font-weight:700; margin-bottom:6px;">🔧 Water</div>
+          <div style="font-size:12.5px; color:var(--sk-ink-muted); margin-bottom:8px;">📍 Pathanamthitta (Thiruvalla, Pathanamthitta, Ranni, Adoor, Kottayam, Changanassery, Alappuzha, Mavelikkara)</div>
+          <p style="font-size:13.5px; color:var(--sk-ink-body); line-height:1.5; margin:0 0 16px;">Aqua Wellness provides water purifier and water treatment solutions for homes, offices, and businesses in Thir…</p>
+        </div>
+        <div class="sk-provider-actions">
+          <a href="tel:08078009111" class="btn btn-primary" style="flex:1; min-width:100px;">📞 Call</a>
+          <a href="https://wa.me/08078009111?text=Hello%20Aqua%20Wellness%2C%20I%20found%20your%20business%20on%20ServeKerala.in%20and%20would%20like%20to%20inquire%20about%20your%20services." target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="flex:1; min-width:105px; border-color:#16A34A; color:#15803D;">💬 WhatsApp</a>
+          <a href="/biz/aqua-wellness/" class="btn btn-outline" style="width:100%; font-size:12.5px; color:var(--sk-emerald);">View Profile &rarr;</a>
+        </div>
+      </article>
+
+      <article class="sk-provider-card" style="text-align:left; height:100%;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+            <h3 style="margin:0; font-size:17px; font-weight:800; color:var(--sk-ink);">
+              <a href="/biz/battery-house/" style="color:inherit; text-decoration:none;">Battery House</a>
+            </h3>
+            <div><span class="sk-trust-badge sk-trust-badge-unverified">📍 Listed</span></div>
+          </div>
+          <div style="font-size:12.5px; color:var(--sk-emerald); font-weight:700; margin-bottom:6px;">🔧 Inverter &amp; Battery</div>
+          <div style="font-size:12.5px; color:var(--sk-ink-muted); margin-bottom:8px;">📍 Pathanamthitta (Thiruvalla, Kuttoor, Kaviyoor, Niranam, Nedumpuram, Manjoor, Mallappally, Changanassery)</div>
+          <p style="font-size:13.5px; color:var(--sk-ink-body); line-height:1.5; margin:0 0 16px;">Battery House Thiruvalla is a trusted inverter and battery dealer serving Thiruvalla and nearby areas in Patha…</p>
+        </div>
+        <div class="sk-provider-actions">
+          <a href="tel:+919447455370" class="btn btn-primary" style="flex:1; min-width:100px;">📞 Call</a>
+          <a href="https://wa.me/919447455370?text=Hello%20Battery%20House%2C%20I%20found%20your%20business%20on%20ServeKerala.in%20and%20would%20like%20to%20inquire%20about%20your%20services." target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="flex:1; min-width:105px; border-color:#16A34A; color:#15803D;">💬 WhatsApp</a>
+          <a href="/biz/battery-house/" class="btn btn-outline" style="width:100%; font-size:12.5px; color:var(--sk-emerald);">View Profile &rarr;</a>
+        </div>
+      </article>
+
+      <article class="sk-provider-card" style="text-align:left; height:100%;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+            <h3 style="margin:0; font-size:17px; font-weight:800; color:var(--sk-ink);">
+              <a href="/biz/fumitech-quarantine-india-pvt-ltd/" style="color:inherit; text-decoration:none;">Fumitech Quarantine (INDIA) Pvt Ltd</a>
+            </h3>
+            <div><span class="sk-trust-badge sk-trust-badge-unverified">📍 Listed</span></div>
+          </div>
+          <div style="font-size:12.5px; color:var(--sk-emerald); font-weight:700; margin-bottom:6px;">🔧 Pest</div>
+          <div style="font-size:12.5px; color:var(--sk-ink-muted); margin-bottom:8px;">📍 Kottayam (Ettumanoor)</div>
+          <p style="font-size:13.5px; color:var(--sk-ink-body); line-height:1.5; margin:0 0 16px;">Fumitech Quarantine (INDIA) Pvt Ltd is the premier choice for Quarantine Fumigation, Integrated Pest Managemen…</p>
+        </div>
+        <div class="sk-provider-actions">
+          <a href="tel:8592044144" class="btn btn-primary" style="flex:1; min-width:100px;">📞 Call</a>
+          <a href="https://wa.me/918139800143?text=Hello%20Fumitech%20Quarantine%20(INDIA)%20Pvt%20Ltd%2C%20I%20found%20your%20business%20on%20ServeKerala.in%20and%20would%20like%20to%20inquire%20about%20your%20services." target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="flex:1; min-width:105px; border-color:#16A34A; color:#15803D;">💬 WhatsApp</a>
+          <a href="/biz/fumitech-quarantine-india-pvt-ltd/" class="btn btn-outline" style="width:100%; font-size:12.5px; color:var(--sk-emerald);">View Profile &rarr;</a>
+        </div>
+      </article>
+
+      <article class="sk-provider-card" style="text-align:left; height:100%;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+            <h3 style="margin:0; font-size:17px; font-weight:800; color:var(--sk-ink);">
+              <a href="/biz/solis-green-energy-solutions/" style="color:inherit; text-decoration:none;">Solis Green Energy Solutions</a>
+            </h3>
+            <div><span class="sk-trust-badge sk-trust-badge-unverified">📍 Listed</span></div>
+          </div>
+          <div style="font-size:12.5px; color:var(--sk-emerald); font-weight:700; margin-bottom:6px;">🔧 Solar</div>
+          <div style="font-size:12.5px; color:var(--sk-ink-muted); margin-bottom:8px;">📍 Pathanamthitta (Thiruvalla)</div>
+          <p style="font-size:13.5px; color:var(--sk-ink-body); line-height:1.5; margin:0 0 16px;">Solis Green Energy Solutions is a solar energy company specializing in end-to-end Solar EPC (Engineering, Proc…</p>
+        </div>
+        <div class="sk-provider-actions">
+          <a href="tel:+918301849474" class="btn btn-primary" style="flex:1; min-width:100px;">📞 Call</a>
+          <a href="https://wa.me/918301849474?text=Hello%20Solis%20Green%20Energy%20Solutions%2C%20I%20found%20your%20business%20on%20ServeKerala.in%20and%20would%20like%20to%20inquire%20about%20your%20services." target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="flex:1; min-width:105px; border-color:#16A34A; color:#15803D;">💬 WhatsApp</a>
+          <a href="/biz/solis-green-energy-solutions/" class="btn btn-outline" style="width:100%; font-size:12.5px; color:var(--sk-emerald);">View Profile &rarr;</a>
+        </div>
+      </article>
+
+      <article class="sk-provider-card" style="text-align:left; height:100%;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+            <h3 style="margin:0; font-size:17px; font-weight:800; color:var(--sk-ink);">
+              <a href="/biz/techtify/" style="color:inherit; text-decoration:none;">Techtify</a>
+            </h3>
+            <div><span class="sk-trust-badge sk-trust-badge-unverified">📍 Listed</span></div>
+          </div>
+          <div style="font-size:12.5px; color:var(--sk-emerald); font-weight:700; margin-bottom:6px;">🔧 Solar</div>
+          <div style="font-size:12.5px; color:var(--sk-ink-muted); margin-bottom:8px;">📍 Malappuram (Kottakkal, Malappuram, Vengara, Tirur, Valanchery, Edarikode, Parappanangadi, Tanur, Kondotty, Perinthalmanna)</div>
+          <p style="font-size:13.5px; color:var(--sk-ink-body); line-height:1.5; margin:0 0 16px;">Since 2017, Techtify has been a trusted partner for innovative solutions in service, training, and trading. As…</p>
+        </div>
+        <div class="sk-provider-actions">
+          <a href="tel:+917356580580" class="btn btn-primary" style="flex:1; min-width:100px;">📞 Call</a>
+          <a href="https://wa.me/917356580580?text=Hello%20Techtify%2C%20I%20found%20your%20business%20on%20ServeKerala.in%20and%20would%20like%20to%20inquire%20about%20your%20services." target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="flex:1; min-width:105px; border-color:#16A34A; color:#15803D;">💬 WhatsApp</a>
+          <a href="/biz/techtify/" class="btn btn-outline" style="width:100%; font-size:12.5px; color:var(--sk-emerald);">View Profile &rarr;</a>
+        </div>
+      </article>
+<!-- SK_LISTED_END -->
+      </div>
     </div>
 
     <!-- ===== SERVICE CATEGORIES GRID ===== -->
