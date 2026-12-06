@@ -191,6 +191,29 @@
       transition: color 0.15s;
     }
 
+    .btn-forgot-pwd {
+      display: block;
+      margin: 14px auto 0;
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: underline;
+      padding: 4px;
+    }
+
+    .btn-forgot-pwd:hover,
+    .btn-forgot-pwd:focus-visible {
+      color: #ffffff;
+    }
+
+    .btn-forgot-pwd:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
     .btn-toggle-pwd:hover {
       color: #ffffff;
     }
@@ -340,6 +363,8 @@
       </button>
     </form>
 
+    <button type="button" id="btn-forgot-pwd" class="btn-forgot-pwd">Forgot password?</button>
+
     <div class="login-footer-links">
       <a href="/">
         <span>&larr;</span> Back to Public Website
@@ -364,6 +389,37 @@
 
     if (typeof firebase !== 'undefined' && (!firebase.apps || !firebase.apps.length)) {
       firebase.initializeApp(firebaseConfig);
+    }
+
+    // Forgot password: Firebase emails a reset link to the admin address.
+    // Typed "admin" (or nothing) means the main admin email, the same as signing in.
+    const forgotBtn = document.getElementById('btn-forgot-pwd');
+    if (forgotBtn) {
+      forgotBtn.addEventListener('click', async () => {
+        const typed = document.getElementById('admin-user-input').value.trim();
+        const email = typed.includes('@') ? typed : 'servekerala.in@gmail.com';
+        const box = document.getElementById('login-alert');
+        forgotBtn.disabled = true;
+        forgotBtn.textContent = 'Sending reset email…';
+        try {
+          if (typeof firebase === 'undefined' || !firebase.auth) throw { code: 'sdk-missing' };
+          await firebase.auth().sendPasswordResetEmail(email);
+          box.textContent = `If ${email} is an admin account, a password reset link has been sent to it. Check the inbox and Spam folder, set a new password, then sign in here.`;
+          box.className = 'login-alert login-alert-success';
+        } catch (err) {
+          const messages = {
+            'auth/invalid-email': 'Type the admin email address first, then press "Forgot password?".',
+            'auth/too-many-requests': 'Too many reset requests. Please wait a while and try again.',
+            'auth/network-request-failed': 'Network error. Check your connection and try again.',
+            'sdk-missing': 'Sign-in service did not load. Refresh the page and try again.'
+          };
+          box.textContent = messages[err && err.code] || 'Could not send the reset email. Please try again.';
+          box.className = 'login-alert login-alert-error';
+        }
+        box.style.display = 'block';
+        forgotBtn.disabled = false;
+        forgotBtn.textContent = 'Forgot password?';
+      });
     }
 
     // Password toggle
