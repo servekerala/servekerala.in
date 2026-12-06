@@ -35,7 +35,7 @@ ServeKerala.in includes a dedicated, Semrush-style Position Tracking suite insid
    - **Direct Google SERP Link**: Instant `Google SERP ↗` button opening the live search query on Google India for immediate verification.
 
 6. **Interactive Management**:
-   - `⚡ Run SERP Scan`: Triggers live simulation/scan, calculates rank shifts, logs snapshot run, and updates the multi-domain chart.
+   - Rankings are added by importing Google Search Console or Semrush CSV exports (no live scanning service is used).
    - `➕ Add Tracked Keyword`: Modal to add new custom keywords with location, intent, volume, and target URL.
    - `📥 Export Semrush CSV`: Exports complete position dataset to standard CSV.
    - `🔄 Reset`: Re-seeds the 28 default Kerala keywords anytime.

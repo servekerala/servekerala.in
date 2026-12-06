@@ -172,7 +172,7 @@ B. Service Categories:
 - `business_pages`: Rich business landing pages with full descriptions & photos.
 - `analytics_events`: Real-time telemetry log (`page_view`, `phone_click`, `whatsapp_click`).
 - `seo_tracker_keywords`: Tracked search queries with live Google India ranks.
-- `site_seo`: Global site metadata and Serper API / GSC verification keys.
+- `site_seo`: Global site metadata and the GSC verification tag.
 - `page_generator_config`: Master taxonomy mapping districts to towns and services.
 
 

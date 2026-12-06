@@ -9,7 +9,7 @@ Growth must follow real coverage: do not publish a town/service landing page as 
 ## Progress
 
 - **Started:** Homepage service + location searches now preserve the selected location into the category results URL, and the results loader filters approved listings by that location.
-- **Started:** Removed the hard-coded Serper provider key from the server endpoint and SEO tracker. Automated SERP checks now return a clear disabled response instead of storing a key in browser storage/Firestore or creating simulated ranking movement.
+- **Started:** Removed the hard-coded Serper provider key from the server endpoint and SEO tracker. Serper and the automated SERP-check endpoint have since been removed entirely; rankings come from Search Console / Semrush CSV imports.
 - **Next:** Verify the search flow against real listings and no-result cases, then normalize service-area data and improve the owner listing flow.
 
 ## Current-state findings
@@ -19,7 +19,7 @@ Growth must follow real coverage: do not publish a town/service landing page as 
 - Listing, business-page, and owner profile data already exist in Firestore, and the admin already approves listings. This is a useful base for a service-area directory, but field consistency and area coverage need to be formalized before expanding to all 14 districts.
 - Owner profile editing exists, but a growth-quality owner journey needs clearer onboarding, duplicate handling, verification status, completeness prompts, and a simple way to keep service areas current.
 - Search has click tracking, but the product needs outcome reporting by service and town: searches, zero-result searches, profile visits, calls, WhatsApp clicks, enquiry submissions, and stale listings.
-- A current SEO tracker implementation refers to live rank checks and contains a fallback provider key in `api/admin/serp-check.js`. Remove hard-coded API credentials, and do not make a third-party SERP service a dependency for the free growth roadmap.
+- Done: the third-party SERP service (Serper) and `api/admin/serp-check.js` were removed; the SEO tracker uses Search Console data only.
 
 ## Experience principles
 

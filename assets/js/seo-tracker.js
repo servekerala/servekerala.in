@@ -1,6 +1,6 @@
 /**
  * Semrush-Style SEO Position Tracker & 100% Free Local Business SEO Engine
- * With Real-Time Live Google SERP Scanner Integration (Serper.dev / GSC)
+ * Rankings come from Google Search Console / Semrush CSV imports and manual entries.
  * ServeKerala.in Admin Suite
  */
 (function () {
@@ -28,29 +28,6 @@
       keywords: 'plumber kerala, electrician, services, solar installation kerala'
     }
   };
-
-  // Provider credentials must never be stored in browser storage or Firestore.
-  // The Serper key lives only in Vercel (SERPER_API_KEY); the browser just asks whether it is set.
-  let serpServerReady = false;
-
-  async function checkSerpServer() {
-    try {
-      const r = await fetch('/api/admin/serp-check', { credentials: 'same-origin', cache: 'no-store' });
-      serpServerReady = r.ok && (await r.json()).configured === true;
-    } catch (_) {
-      serpServerReady = false;
-    }
-    return serpServerReady;
-  }
-
-  async function postSerpCheck(payload) {
-    return fetch('/api/admin/serp-check', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-  }
 
   // Configuration & Competitors
   const DOMAINS = [
@@ -495,7 +472,6 @@
   let selectedDistrict = 'all';
   let chartTimeframe = '30d';
   let trendChartInstance = null;
-  let isScanning = false;
   let gscVerificationCode = '';
 
   // Semrush CTR Curve & Weight
@@ -632,7 +608,6 @@
 
   // Load Initial Data from Firestore or Defaults
   async function loadData() {
-    await checkSerpServer();
     try {
       if (window.db) {
         // Load API Keys and Global SEO Settings
@@ -1003,13 +978,6 @@
           </div>
         </div>
         <div class="sk-semrush-actions">
-          ${serpServerReady ? `
-          <button type="button" id="btn-run-serp-scan" class="btn btn-primary" title="Checks each tracked keyword on Google India via Serper (uses Serper credits)" style="font-weight:700; display:inline-flex; align-items:center; gap:6px;">
-            <span>⚡</span><span>Run Live Google Scan</span>
-          </button>` : `
-          <button type="button" id="btn-run-serp-scan" class="btn btn-primary" disabled title="Add SERPER_API_KEY in Vercel to enable live Google scans" style="background:#64748b; border-color:#64748b; font-weight:700; display:inline-flex; align-items:center; gap:6px; cursor:not-allowed;">
-            <span>🔒</span><span>Live scan off: add SERPER_API_KEY in Vercel</span>
-          </button>`}
           <button type="button" id="btn-open-add-kw" class="btn btn-outline" style="background:rgba(255,255,255,0.12); border-color:rgba(255,255,255,0.25); color:#fff; font-weight:600;">
             ➕ Add Keyword
           </button>
@@ -1019,17 +987,6 @@
           <button type="button" id="btn-reset-seed" class="btn btn-outline" title="Reset to high-intent Kerala keywords" style="background:transparent; border-color:rgba(255,255,255,0.2); color:#cbd5e1; font-size:11px;">
             🔄 Reset
           </button>
-        </div>
-      </div>
-
-      <!-- Scanning Live Progress Banner -->
-      <div id="sk-scan-progress-banner" style="display:none; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:14px 18px; margin-bottom:20px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <span style="font-size:13px; font-weight:700; color:#065f46;" id="sk-scan-progress-text">⚡ Connecting to Google India SERP...</span>
-          <span style="font-size:12px; font-weight:800; color:#059669;" id="sk-scan-progress-pct">0%</span>
-        </div>
-        <div style="height:6px; background:#d1fae5; border-radius:6px; overflow:hidden;">
-          <div id="sk-scan-progress-bar" style="width:0%; height:100%; background:#10b981; transition:width 0.25s ease;"></div>
         </div>
       </div>
 
@@ -1787,133 +1744,6 @@
     });
   }
 
-  // Live SERP Scan Execution (Supports Real-Time Serper.dev API)
-  async function runSerpScan() {
-    if (isScanning) return;
-    isScanning = true;
-
-    const banner = document.getElementById('sk-scan-progress-banner');
-    const bar = document.getElementById('sk-scan-progress-bar');
-    const pct = document.getElementById('sk-scan-progress-pct');
-    const text = document.getElementById('sk-scan-progress-text');
-    const btn = document.getElementById('btn-run-serp-scan');
-
-    if (banner) banner.style.display = 'block';
-    if (btn) btn.disabled = true;
-
-    const totalKw = trackedKeywords.length;
-
-    // Never simulate rankings. Use Search Console imports for first-party data
-    // and Semrush CSV/manual observations for competitor comparisons.
-    if (!serpServerReady) {
-      if (text) text.textContent = 'Live Google scans are off. Add SERPER_API_KEY in Vercel (Settings → Environment Variables) and redeploy.';
-      if (banner) banner.style.display = 'block';
-      if (btn) btn.disabled = false;
-      isScanning = false;
-      return;
-    }
-
-    {
-      if (text) text.textContent = `🟢 Querying Live Google India servers via Serper API...`;
-      let checked = 0;
-      let stopMessage = '';
-
-      // Scan all tracked keywords live via Serper API
-      const scanLimit = totalKw;
-      for (let i = 0; i < scanLimit; i++) {
-        const kw = trackedKeywords[i];
-        const p = Math.round(((i + 1) / scanLimit) * 100);
-        if (bar) bar.style.width = `${p}%`;
-        if (pct) pct.textContent = `${p}%`;
-        if (text) text.textContent = `⚡ Live Google Scan [${i + 1}/${scanLimit}]: "${kw.keyword}"...`;
-
-        try {
-          const payload = {
-            keyword: kw.keyword,
-            domain: 'servekerala.in',
-            competitors: ['justdial.com', 'sulekha.com', 'indiamart.com', 'naatilepani.com']
-          };
-
-          const res = await postSerpCheck(payload).catch(() => null);
-          const data = res ? await res.json().catch(() => ({})) : {};
-
-          // Session expired, key rejected or credits used up: stop instead of failing every keyword.
-          if (res && (res.status === 401 || res.status === 503 || (res.status === 502 && data.error !== 'SERPER_UNREACHABLE'))) {
-            stopMessage = data.message || `Scan stopped (HTTP ${res.status}).`;
-            break;
-          }
-
-          if (res && res.ok) {
-            if (data.success && data.live) {
-              checked++;
-              kw.prevPosition = kw.position;
-              kw.position = (data.position && data.position > 0) ? data.position : null;
-              kw.competitors = {
-                'justdial.com': data.competitors?.['justdial.com'] || null,
-                'sulekha.com': data.competitors?.['sulekha.com'] || null,
-                'indiamart.com': data.competitors?.['indiamart.com'] || null,
-                'naatilepani.com': data.competitors?.['naatilepani.com'] || null
-              };
-              kw.liveVerified = true;
-              kw.lastChecked = Date.now();
-            }
-          }
-        } catch (err) {
-          console.warn('Live SERP query failed for keyword:', kw.keyword, err);
-        }
-
-        await new Promise(r => setTimeout(r, 200));
-      }
-
-      const summary = stopMessage
-        ? `⚠️ ${stopMessage} Checked ${checked} of ${scanLimit} keywords.`
-        : `✅ Live Scan Complete! Checked ${checked} of ${scanLimit} keywords on Google India.`;
-      if (text) text.textContent = summary;
-
-      // Nothing was checked: keep the message on screen and record no scan run.
-      if (checked === 0) {
-        if (btn) btn.disabled = false;
-        isScanning = false;
-        return;
-      }
-      // Partly done: the page re-renders below, so repeat the reason once it has.
-      if (stopMessage) setTimeout(() => alert(summary), 800);
-    }
-
-    // Save updated positions to Firestore
-    if (window.db) {
-      trackedKeywords.forEach(kw => {
-        window.db.collection('seo_tracker_keywords').doc(kw.id).set(kw).catch(() => {});
-      });
-    }
-
-    // Calculate snapshot run
-    const currentVisMap = {};
-    DOMAINS.forEach(d => {
-      const metrics = calculateDomainMetrics(d.id, trackedKeywords);
-      currentVisMap[d.id] = metrics.visibility;
-    });
-
-    const newRun = {
-      runDate: new Date().toISOString().slice(0, 10),
-      label: 'Today (Live)',
-      timestamp: Date.now(),
-      vis: currentVisMap
-    };
-
-    scanRuns.push(newRun);
-    if (window.db) {
-      window.db.collection('seo_tracker_runs').add(newRun).catch(() => {});
-    }
-
-    setTimeout(() => {
-      if (banner) banner.style.display = 'none';
-      if (btn) btn.disabled = false;
-      isScanning = false;
-      renderSuite();
-    }, 700);
-  }
-
   // Ping Googlebot to Re-Index Sitemap
   function pingGoogleSitemap() {
     const banner = document.getElementById('sk-ping-status-banner');
@@ -1941,56 +1771,6 @@
         btn.innerHTML = `<span>⚡</span><span>Ping Googlebot Again</span>`;
       }
     }, 800);
-  }
-
-  // Save Serper.dev API Key
-  async function saveSerperApiKey() {
-    alert('Provider keys are not accepted in the browser. Use free Search Console CSV imports and manual competitor data.');
-  }
-
-  // Test Serper.dev API Key on 1 Real Keyword
-  async function testSerperApiKey() {
-    if (!(await checkSerpServer())) {
-      alert('Live Google scans are off.\nAdd SERPER_API_KEY in Vercel (Settings → Environment Variables) and redeploy.');
-      return;
-    }
-
-    const btn = document.getElementById('btn-test-serp-key');
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = 'Testing Live Google...';
-    }
-
-    try {
-      const payload = {
-        keyword: 'solar installation pathanamthitta',
-        domain: 'servekerala.in',
-        competitors: ['justdial.com', 'sulekha.com', 'indiamart.com', 'naatilepani.com']
-      };
-
-      const res = await postSerpCheck(payload);
-
-      let data;
-      try {
-        data = await res.json();
-      } catch (jsonErr) {
-        const text = await res.text().catch(() => '');
-        throw new Error(res.status === 404 ? 'Endpoint /api/admin/serp-check returned 404. Restarting dev-server...' : (text.slice(0, 100) || jsonErr.message));
-      }
-      if (data.success && data.live) {
-        alert(`🎉 Live Google SERP Connection SUCCESSFUL!\n\nKeyword: "${data.keyword}"\nGoogle Scanned Results: ${data.totalScanned}\nServeKerala Position: ${data.position ? '#' + data.position : 'Not in top ' + data.totalScanned}\nJustdial Position: #${data.competitors['justdial.com'] || '—'}\nSulekha Position: #${data.competitors['sulekha.com'] || '—'}\n\nLive Google queries are working.`);
-        renderSuite();
-      } else {
-        alert(`❌ Connection Error: ${data.message || data.error || 'Failed to query live Google.'}`);
-      }
-    } catch (err) {
-      alert(`❌ Network Error: ${err.message}`);
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = '⚡ Test Live Query';
-      }
-    }
   }
 
   // Save Google Search Console Verification Tag
@@ -2277,26 +2057,6 @@
       });
     });
 
-    // Toggle Serper Key Visibility
-    const btnToggleVis = document.getElementById('btn-toggle-key-visibility');
-    if (btnToggleVis) {
-      btnToggleVis.addEventListener('click', () => {
-        const inp = document.getElementById('sk-serper-key-input');
-        if (inp) {
-          inp.type = inp.type === 'password' ? 'text' : 'password';
-          btnToggleVis.textContent = inp.type === 'password' ? '👁️' : '🙈';
-        }
-      });
-    }
-
-    // Save Serper Key
-    const btnSaveKey = document.getElementById('btn-save-serper-key');
-    if (btnSaveKey) btnSaveKey.addEventListener('click', saveSerperApiKey);
-
-    // Test Serper Key
-    const btnTestKey = document.getElementById('btn-test-serp-key');
-    if (btnTestKey) btnTestKey.addEventListener('click', testSerperApiKey);
-
     // Save GSC Verification
     const btnSaveGsc = document.getElementById('btn-save-gsc-verify');
     if (btnSaveGsc) btnSaveGsc.addEventListener('click', saveGscVerification);
@@ -2337,10 +2097,6 @@
     // Ping Googlebot Button
     const pingBtn = document.getElementById('btn-ping-google-sitemap');
     if (pingBtn) pingBtn.addEventListener('click', pingGoogleSitemap);
-
-    // Run SERP Scan
-    const btnScan = document.getElementById('btn-run-serp-scan');
-    if (btnScan) btnScan.addEventListener('click', runSerpScan);
 
     // Export Semrush CSV
     const btnExport = document.getElementById('btn-export-semrush-csv');
