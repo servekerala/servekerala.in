@@ -187,6 +187,16 @@ if (typeof firebase !== 'undefined') {
     });
   }
 
+  // "Also offers": hide (and untick) the listing's main category among the extra categories.
+  function syncEditExtraCats() {
+    const main = (document.getElementById('edit-bcat') || {}).value || '';
+    document.querySelectorAll('#edit-bextra-cats label').forEach(l => {
+      const isMain = l.getAttribute('data-cat') === main;
+      l.style.display = isMain ? 'none' : 'flex';
+      if (isMain) l.querySelector('input').checked = false;
+    });
+  }
+
   function populateDropdowns() {
     const bcatSelect = document.getElementById('edit-bcat');
     const bdistSelect = document.getElementById('edit-bdist');
@@ -201,6 +211,13 @@ if (typeof firebase !== 'undefined') {
     const manageLocTown = document.getElementById('manage-locality-town-select');
 
     if (bcatSelect) bcatSelect.innerHTML = activeCategories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    const extraCatsBox = document.getElementById('edit-bextra-cats');
+    if (extraCatsBox) {
+      const keep = new Set([...extraCatsBox.querySelectorAll('input:checked')].map(i => i.value));
+      extraCatsBox.innerHTML = activeCategories.map(c =>
+        `<label data-cat="${skEsc(c.id)}" style="display:flex; gap:5px; align-items:center; font-weight:500; margin:0;"><input type="checkbox" name="edit-bextra-cat" value="${skEsc(c.id)}"${keep.has(c.id) ? ' checked' : ''}> ${skEsc(c.name)}</label>`).join('');
+      syncEditExtraCats();
+    }
     if (bpCatSelect) bpCatSelect.innerHTML = activeCategories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
 
     const distOptions = '<option value="">Select District</option>' + activeDistricts.map(d => `<option value="${d.toLowerCase()}">${d}</option>`).join('') + '<option value="Multiple">Multiple (Enter Towns Below)</option>';
@@ -1183,8 +1200,12 @@ if (typeof firebase !== 'undefined') {
       document.getElementById('edit-bname').value = doc.name;
       document.getElementById('edit-listing-tier').value = doc.listingTier === 'premium' ? 'premium' : 'regular';
       document.getElementById('edit-bcat').value = doc.category;
+      const extra = new Set(Array.isArray(doc.additionalCategories) ? doc.additionalCategories : []);
+      document.querySelectorAll('input[name="edit-bextra-cat"]').forEach(i => { i.checked = extra.has(i.value); });
+      syncEditExtraCats();
       document.getElementById('edit-bweb').value = doc.website || '';
-      document.getElementById('edit-bdist').value = doc.district;
+      // The district dropdown uses lower-case ids; older listings may store "Pathanamthitta".
+      document.getElementById('edit-bdist').value = doc.district === 'Multiple' ? 'Multiple' : String(doc.district || '').toLowerCase();
       document.getElementById('edit-btowns').value = doc.towns;
       document.getElementById('edit-bphone').value = doc.phone;
       document.getElementById('edit-bwa').value = doc.whatsapp;
@@ -1198,6 +1219,13 @@ if (typeof firebase !== 'undefined') {
 
       editModal.style.display = 'flex';
     }
+
+    const editBcat = document.getElementById('edit-bcat');
+    if (editBcat) editBcat.addEventListener('change', syncEditExtraCats);
+    const editExtraBox = document.getElementById('edit-bextra-cats');
+    if (editExtraBox) editExtraBox.addEventListener('change', e => {
+      if (e.target.checked && editExtraBox.querySelectorAll('input:checked').length > 3) e.target.checked = false;
+    });
 
     function closeEditModal() {
       editModal.style.display = 'none';
@@ -1216,6 +1244,8 @@ if (typeof firebase !== 'undefined') {
           name: document.getElementById('edit-bname').value.trim(),
           listingTier: document.getElementById('edit-listing-tier').value === 'premium' ? 'premium' : 'regular',
           category: document.getElementById('edit-bcat').value,
+          additionalCategories: [...document.querySelectorAll('input[name="edit-bextra-cat"]:checked')]
+            .map(i => i.value).filter(c => c && c !== document.getElementById('edit-bcat').value).slice(0, 3),
           website: document.getElementById('edit-bweb').value.trim(),
           district: document.getElementById('edit-bdist').value,
           towns: document.getElementById('edit-btowns').value.trim(),
@@ -5178,7 +5208,8 @@ ${whyHTML}
     const dist = norm(req.district);
     const town = norm(req.town);
     return cachedAllApprovedListings.filter(p => {
-      const catMatch = norm(p.category) === cat || (cat && norm(p.servicesOffered).includes(cat));
+      const extra = (Array.isArray(p.additionalCategories) ? p.additionalCategories : []).map(norm);
+      const catMatch = norm(p.category) === cat || (cat && extra.includes(cat)) || (cat && norm(p.servicesOffered).includes(cat));
       if (!catMatch) return false;
       if (norm(p.district) === dist) return true;
       const towns = Array.isArray(p.towns) ? p.towns.map(norm) : String(p.towns || '').split(/[,;|]/).map(norm).filter(Boolean);

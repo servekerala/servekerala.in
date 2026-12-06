@@ -93,8 +93,14 @@
       const listingDescNorm = norm(listing.description);
       const listingServicesNorm = norm(listing.servicesOffered || '');
 
+      const extraCatsNorm = (Array.isArray(listing.additionalCategories) ? listing.additionalCategories : []).map(norm);
+
       if (listingCatNorm === targetCatNorm || listingCatNorm === targetSlugNorm) {
         relevanceScore += 100;
+        isServiceMatched = true;
+      } else if (extraCatsNorm.includes(targetCatNorm) || extraCatsNorm.includes(targetSlugNorm)) {
+        // "Also offers" category: just below businesses whose main trade it is.
+        relevanceScore += 90;
         isServiceMatched = true;
       } else if (listingServicesNorm.includes(targetSlugNorm) || listingServicesNorm.includes(targetNameNorm)) {
         relevanceScore += 80;

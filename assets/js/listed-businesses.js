@@ -73,7 +73,7 @@
             </h3>
             <div>${badge}</div>
           </div>
-          ${l.category ? `<div style="font-size:12.5px; color:var(--sk-emerald); font-weight:700; margin-bottom:6px;">🔧 ${esc(titleCase(l.category))}</div>` : ''}
+          ${l.category ? `<div style="font-size:12.5px; color:var(--sk-emerald); font-weight:700; margin-bottom:6px;">🔧 ${[l.category, ...(Array.isArray(l.additionalCategories) ? l.additionalCategories : [])].filter(Boolean).map(c => esc(titleCase(c))).join(' · ')}</div>` : ''}
           ${l.district || towns ? `<div style="font-size:12.5px; color:var(--sk-ink-muted); margin-bottom:8px;">📍 ${esc(titleCase(l.district))}${towns ? ` (${esc(towns)})` : ''}</div>` : ''}
           ${desc ? `<p style="font-size:13.5px; color:var(--sk-ink-body); line-height:1.5; margin:0 0 16px;">${esc(desc.slice(0, 110))}${desc.length > 110 ? '…' : ''}</p>` : ''}
         </div>

@@ -25,6 +25,7 @@
 
   const KERALA_DISTRICTS = ['Alappuzha', 'Ernakulam', 'Idukki', 'Kannur', 'Kasaragod', 'Kollam', 'Kottayam',
     'Kozhikode', 'Malappuram', 'Palakkad', 'Pathanamthitta', 'Thiruvananthapuram', 'Thrissur', 'Wayanad'];
+  const MAX_EXTRA_CATEGORIES = 3;
   const OTHER_TOWN = '__other__';
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -72,6 +73,7 @@
     const clean = {
       name: String(v.name || '').trim().replace(/\s+/g, ' '),
       categoryId: String(v.categoryId || ''),
+      additionalCategories: [],
       serviceIds: Array.isArray(v.serviceIds) ? v.serviceIds.filter(Boolean).slice(0, 10) : [],
       districtId: String(v.districtId || ''),
       townId: String(v.townId || ''),
@@ -90,6 +92,10 @@
     if (clean.name.length < 2) errors.name = 'Enter the business name.';
     if (clean.name.length > 100) errors.name = 'Business name is too long (100 characters max).';
     if (!clean.categoryId) errors.categoryId = 'Choose a category.';
+    // "Also offers": other categories the business serves (e.g. a plumber who also does electrical work).
+    clean.additionalCategories = [...new Set((Array.isArray(v.additionalCategories) ? v.additionalCategories : [])
+      .map(String).filter(c => c && c !== clean.categoryId))];
+    if (clean.additionalCategories.length > MAX_EXTRA_CATEGORIES) errors.additionalCategories = `Choose at most ${MAX_EXTRA_CATEGORIES} extra categories.`;
     if (!clean.districtId) errors.districtId = 'Choose a district.';
     if (clean.townId === OTHER_TOWN) {
       if (clean.townOther.length < 2 || clean.townOther.length > 60) errors.townOther = 'Type the town name.';
@@ -130,6 +136,7 @@
     const cat = (cfg.categories || []).find(c => c.id === clean.categoryId) || { id: clean.categoryId, name: titleCase(clean.categoryId) };
     const town = ((cfg.towns || {})[clean.districtId] || []).find(t => t.id === clean.townId)
       || { id: clean.townId, name: clean.townName || titleCase(clean.townId) };
+    const extra = (clean.additionalCategories || []).filter(c => c && c !== cat.id);
     const services = (cfg.services || []).filter(s => clean.serviceIds.includes(s.id));
     let score = 20; // name + category
     if (clean.shortDescription && clean.description) score += 15;
@@ -144,9 +151,10 @@
       listingTier: 'regular',
       category: cat.id,
       categoryId: cat.id,
+      additionalCategories: extra,
       serviceIds: services.map(s => s.id),
       servicesOffered: services.map(s => s.name).join('\n'),
-      district: titleCase(clean.districtId),
+      district: clean.districtId,
       districtId: clean.districtId,
       towns: town.name,
       townId: town.id,
@@ -223,6 +231,8 @@
 
   function modalHTML() {
     const cats = (config.categories || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    const extraCats = (config.categories || []).map(c =>
+      `<label data-cat="${esc(c.id)}" style="display:flex; gap:5px; align-items:center;"><input type="checkbox" name="skab-extraCat" value="${esc(c.id)}"> ${esc(c.name)}</label>`).join('');
     const dists = Object.keys(config.towns || {}).sort().map(d => `<option value="${esc(d)}">${esc(titleCase(d))}</option>`).join('');
     return `
     <div id="skab-overlay" role="dialog" aria-modal="true" aria-labelledby="skab-title" style="position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10000; display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding:24px 12px;">
@@ -238,17 +248,22 @@
         <form id="skab-form" novalidate style="padding:18px 20px;">
           ${field('name', 'Business name *', input('name', 'maxlength="100" autocomplete="off"'))}
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:0 14px;">
-            ${field('categoryId', 'Category *', `<select id="skab-categoryId" style="${FIELD}"><option value="">Choose…</option>${cats}</select>`)}
+            ${field('categoryId', 'Main category *', `<select id="skab-categoryId" style="${FIELD}"><option value="">Choose…</option>${cats}</select>`)}
             <div></div>
             ${field('districtId', 'District *', `<select id="skab-districtId" style="${FIELD}"><option value="">Choose…</option>${dists}</select>`)}
             ${field('townId', 'Town *', `<select id="skab-townId" style="${FIELD}" disabled><option value="">Choose district first</option></select>`)}
+          </div>
+          <div class="skab-field" data-field="additionalCategories" style="margin-bottom:12px;">
+            <div style="${LABEL}">Also offers <span style="font-weight:500; color:#64748b;">(optional, up to ${MAX_EXTRA_CATEGORIES}: the business also shows on these service pages)</span></div>
+            <div id="skab-extraCats" style="display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:#0f172a;">${extraCats}</div>
+            <div class="skab-err" style="display:none; font-size:12px; color:#dc2626; font-weight:600; margin-top:3px;"></div>
           </div>
           <div id="skab-townOther-wrap" style="display:none;">
             ${field('townOther', 'Town name *', input('townOther', 'maxlength="60" autocomplete="off" placeholder="e.g. Perinthalmanna"'))}
           </div>
           <div id="skab-services-wrap" style="display:none; margin-bottom:12px;">
             <div style="${LABEL}">Services offered <span style="font-weight:500; color:#64748b;">(up to 10)</span></div>
-            <div id="skab-services" style="display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px;"></div>
+            <div id="skab-services" style="display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:#0f172a;"></div>
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:0 14px;">
             ${field('phone', 'Phone (calls) *', input('phone', 'inputmode="tel" placeholder="98XXXXXXXX" autocomplete="off"'))}
@@ -305,18 +320,28 @@
     document.getElementById('skab-townOther-wrap').style.display = show ? 'block' : 'none';
   }
 
-  function fillServices(categoryId) {
-    const list = (config.services || []).filter(s => s.categoryId === categoryId);
+  /** Services of the main category and every "Also offers" category; ticked ones stay ticked. */
+  function fillServices() {
+    const main = document.getElementById('skab-categoryId').value;
+    document.querySelectorAll('#skab-extraCats label').forEach(l => {
+      const isMain = l.getAttribute('data-cat') === main;
+      l.style.display = isMain ? 'none' : 'flex';
+      if (isMain) l.querySelector('input').checked = false;
+    });
+    const cats = [main, ...[...document.querySelectorAll('input[name="skab-extraCat"]:checked')].map(i => i.value)].filter(Boolean);
+    const ticked = new Set([...document.querySelectorAll('input[name="skab-service"]:checked')].map(i => i.value));
+    const list = (config.services || []).filter(s => cats.includes(s.categoryId));
     const wrap = document.getElementById('skab-services-wrap');
     document.getElementById('skab-services').innerHTML = list.map(s =>
-      `<label style="display:flex; gap:5px; align-items:center;"><input type="checkbox" name="skab-service" value="${esc(s.id)}"> ${esc(s.name)}</label>`).join('');
+      `<label style="display:flex; gap:5px; align-items:center;"><input type="checkbox" name="skab-service" value="${esc(s.id)}"${ticked.has(s.id) ? ' checked' : ''}> ${esc(s.name)}</label>`).join('');
     wrap.style.display = list.length ? 'block' : 'none';
   }
 
   function readForm() {
     const val = id => (document.getElementById(`skab-${id}`) || {}).value || '';
     return {
-      name: val('name'), categoryId: val('categoryId'), districtId: val('districtId'), townId: val('townId'), townOther: val('townOther'),
+      name: val('name'), categoryId: val('categoryId'),
+      additionalCategories: [...document.querySelectorAll('input[name="skab-extraCat"]:checked')].map(i => i.value), districtId: val('districtId'), townId: val('townId'), townOther: val('townOther'),
       serviceIds: [...document.querySelectorAll('input[name="skab-service"]:checked')].map(i => i.value),
       phone: val('phone'), whatsapp: val('whatsapp'), ownerEmail: val('ownerEmail'),
       shortDescription: val('shortDescription'), description: val('description'),
@@ -373,7 +398,11 @@
     document.getElementById('skab-services').addEventListener('change', e => {
       if (e.target.checked && document.querySelectorAll('input[name="skab-service"]:checked').length > 10) e.target.checked = false;
     });
-    document.getElementById('skab-categoryId').addEventListener('change', e => fillServices(e.target.value));
+    document.getElementById('skab-categoryId').addEventListener('change', fillServices);
+    document.getElementById('skab-extraCats').addEventListener('change', e => {
+      if (e.target.checked && document.querySelectorAll('input[name="skab-extraCat"]:checked').length > MAX_EXTRA_CATEGORIES) e.target.checked = false;
+      fillServices();
+    });
     document.getElementById('skab-form').addEventListener('submit', onSubmit);
     document.getElementById('skab-name').focus();
   }

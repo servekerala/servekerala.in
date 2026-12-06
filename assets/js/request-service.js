@@ -221,7 +221,8 @@
 
       const itemCat = norm(item.category);
       const itemServices = norm(item.servicesOffered || '');
-      const catMatch = (itemCat === targetCat) || itemServices.includes(targetCat);
+      const itemExtraCats = (Array.isArray(item.additionalCategories) ? item.additionalCategories : []).map(norm);
+      const catMatch = (itemCat === targetCat) || itemExtraCats.includes(targetCat) || itemServices.includes(targetCat);
       if (!catMatch) continue;
 
       const itemDist = norm(item.district);

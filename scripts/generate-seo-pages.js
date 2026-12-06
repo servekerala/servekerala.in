@@ -331,13 +331,16 @@ async function generatePages(approvedListings = []) {
           .replace(/\{\{TOWN_NAME\}\}/g, town)
           .replace(/\{\{DISTRICT_NAME\}\}/g, district)
           .replace(/\{\{SERVICE_ID\}\}/g, serviceId)
+          .replace(/\{\{SERVICE_ALIASES_JSON\}\}/g, () => JSON.stringify((Array.isArray(service.aliases) ? service.aliases : []).map(String).filter(a => /^[a-z0-9&_-]+$/i.test(a))))
           .replace(/\{\{DISTRICT_ID\}\}/g, districtId)
           .replace(/\{\{CANONICAL_TAG\}\}/g, `<link rel="canonical" href="${pageUrl}" />`)
           .replace(/\{\{OG_TAGS\}\}/g, buildSocialTags(titleTown, metaDesc, pageUrl));
 
         const matchingListings = approvedListings.filter(item => {
-          const itemCat = String(item.category || '').toLowerCase();
-          const catMatch = itemCat === serviceId || (Array.isArray(service.aliases) && service.aliases.includes(itemCat));
+          const aliases = Array.isArray(service.aliases) ? service.aliases : [];
+          const itemCats = [item.category, ...(Array.isArray(item.additionalCategories) ? item.additionalCategories : [])]
+            .map(c => String(c || '').toLowerCase()).filter(Boolean);
+          const catMatch = itemCats.some(c => c === serviceId || aliases.includes(c));
           const distMatch = String(item.district || '').toLowerCase() === districtId;
           if (!catMatch || !distMatch) return false;
           const townsStr = String(item.towns || '').toLowerCase();

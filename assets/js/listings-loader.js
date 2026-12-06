@@ -76,23 +76,21 @@ if (typeof firebase !== 'undefined') {
     const dbCategory = pathCategoryToDbCategory[categoryPath];
     if (!dbCategory) return;
 
-    // Build Firestore Query
-    let query = db.collection('listings')
-      .where('category', '==', dbCategory)
-      .where('status', '==', 'approved');
-
-    if (district) {
-      // Capitalize district name to match database stored values (e.g. 'kottayam' -> 'Kottayam')
-      const dbDistrict = district.charAt(0).toUpperCase() + district.slice(1);
-      query = query.where('district', '==', dbDistrict);
-    }
+    // One query on status, then match in the browser: the main category or an "Also offers"
+    // category, and the district in any letter case (listings store it lower-case or capitalised).
+    const lc = v => String(v || '').toLowerCase().trim();
+    const query = db.collection('listings').where('status', '==', 'approved');
 
     // Load listings
     query.get()
       .then((querySnapshot) => {
         let listings = [];
         querySnapshot.forEach((doc) => {
-          listings.push({ id: doc.id, ...doc.data() });
+          const data = doc.data();
+          const cats = [data.category, ...(Array.isArray(data.additionalCategories) ? data.additionalCategories : [])].map(lc);
+          if (!cats.includes(lc(dbCategory))) return;
+          if (district && lc(data.district) !== lc(district)) return;
+          listings.push({ id: doc.id, ...data });
         });
 
         // Filter by town or district requested from the homepage search.

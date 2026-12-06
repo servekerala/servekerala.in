@@ -11,10 +11,12 @@ let failures = 0;
 const ok = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'} ${msg}`); if (!cond) failures++; };
 
 const config = {
-  categories: [{ id: 'solar', name: 'Solar Installation' }, { id: 'plumbing', name: 'Plumber' }],
+  categories: [{ id: 'solar', name: 'Solar Installation' }, { id: 'plumbing', name: 'Plumber' }, { id: 'electrical', name: 'Electrician' }],
   services: [
     { id: 'on-grid-solar', categoryId: 'solar', name: 'On-Grid Solar Plant' },
     { id: 'solar-amc', categoryId: 'solar', name: 'Solar Maintenance & AMC' },
+    { id: 'pipe-repair', categoryId: 'plumbing', name: 'Pipe Repair' },
+    { id: 'house-wiring', categoryId: 'electrical', name: 'House Wiring' },
   ],
   towns: { pathanamthitta: [{ id: 'thiruvalla', name: 'Thiruvalla' }], kottayam: [{ id: 'pala', name: 'Pala' }] },
 };
@@ -52,7 +54,7 @@ let other = AB.validate({ ...good, districtId: 'malappuram', townId: '__other__'
 ok(!Object.keys(other.errors).length && other.clean.townId === 'perinthal-manna' && other.clean.townName === 'Perinthal manna', '"Other town" typed by hand becomes the town');
 ok(AB.validate({ ...good, townId: '__other__', townOther: '' }).errors.townOther, '"Other town" needs a name');
 const otherL = AB.buildListing(other.clean, { ...config, towns: locs }, [], { __ts: true });
-ok(otherL.towns === 'Perinthal manna' && otherL.townId === 'perinthal-manna' && otherL.district === 'Malappuram', 'listing in a new town/district saved correctly');
+ok(otherL.towns === 'Perinthal manna' && otherL.townId === 'perinthal-manna' && otherL.district === 'malappuram', 'listing in a new town/district saved correctly');
 
 // --- duplicates ---
 const listings = [
@@ -71,12 +73,39 @@ ok(L.status === 'approved' && L.approvedAt === TS, 'published listing is approve
 ok(AB.buildListing({ ...clean, publish: false }, config, listings, TS).status === 'pending', 'unchecked "Publish now" leaves it pending');
 ok(L.slug === 'sunrise-solar-2', 'profile slug is unique (sunrise-solar already used)');
 ok(L.category === 'solar' && L.categoryId === 'solar', 'category saved in both fields used by search');
-ok(L.district === 'Pathanamthitta' && L.districtId === 'pathanamthitta' && L.towns === 'Thiruvalla' && L.townId === 'thiruvalla', 'district and town saved the way search and filters expect');
+ok(L.district === 'pathanamthitta' && L.districtId === 'pathanamthitta' && L.towns === 'Thiruvalla' && L.townId === 'thiruvalla', 'district and town saved the way search and filters expect');
 ok(L.servicesOffered === 'On-Grid Solar Plant\nSolar Maintenance & AMC' && L.serviceIds.length === 2, 'services saved as ids and names');
 ok(L.email === 'owner@gmail.com' && L.ownerEmail === 'owner@gmail.com', 'owner email saved so the owner dashboard finds it');
 ok(!('ownerEmail' in AB.buildListing({ ...clean, ownerEmail: '' }, config, listings, TS)), 'no ownerEmail field when none given');
 ok(L.source === 'admin_assisted' && L.addedByAdmin === true, 'listing is marked as added by admin');
 ok(L.locationDetails.pincode === '689101' && L.whatsapp === '9847012345', 'PIN and WhatsApp saved');
+
+// --- "Also offers" (extra categories) ---
+ok(Array.isArray(L.additionalCategories) && L.additionalCategories.length === 0, 'no extra categories by default');
+const combo = AB.validate({ ...good, categoryId: 'plumbing', additionalCategories: ['electrical', 'plumbing', 'electrical'], serviceIds: ['pipe-repair', 'house-wiring'] });
+ok(!Object.keys(combo.errors).length && combo.clean.additionalCategories.join() === 'electrical', 'extra categories de-duplicated and the main category dropped');
+const comboL = AB.buildListing(combo.clean, config, [], TS);
+ok(comboL.category === 'plumbing' && comboL.additionalCategories.join() === 'electrical', 'plumber who also does electrical saved with both');
+ok(comboL.servicesOffered === ['Pipe Repair', 'House Wiring'].join(String.fromCharCode(10)),'services from the main and extra categories are saved');
+ok(AB.validate({ ...good, additionalCategories: ['a', 'b', 'c', 'd'] }).errors.additionalCategories, 'more than 3 extra categories rejected');
+
+// --- the pages and matching code find a listing by its extra category ---
+const listingDoc = { ...comboL, status: 'approved', towns: 'Thiruvalla', district: 'pathanamthitta' };
+const SE = fs.readFileSync(path.resolve(__dirname, '../assets/js/search-engine.js'), 'utf8');
+ok(/additionalCategories/.test(SE), 'search engine reads additionalCategories');
+const tpl = fs.readFileSync(path.resolve(__dirname, '../scripts/seo-template.html'), 'utf8');
+ok(!/where\('category'/.test(tpl) && !/where\('district'/.test(tpl) && /additionalCategories/.test(tpl), 'town page loader matches category/district in the browser, including extra categories');
+ok(!/\$\{item\.(name|address|website|description)\}/.test(tpl), 'town page loader escapes business text');
+const loader = fs.readFileSync(path.resolve(__dirname, '../assets/js/listings-loader.js'), 'utf8');
+ok(!/where\('category'/.test(loader) && !/where\('district'/.test(loader) && /additionalCategories/.test(loader), 'service/district page loader matches extra categories and any district case');
+// Same rule the town page template and listings-loader now use:
+const lc = v => String(v || '').toLowerCase().trim();
+const pageMatch = (d, cat, dist) => [d.category, ...(d.additionalCategories || [])].map(lc).includes(cat) && lc(d.district) === dist;
+ok(pageMatch(listingDoc, 'electrical', 'pathanamthitta') && pageMatch(listingDoc, 'plumbing', 'pathanamthitta'), 'listing shows on both the plumber and electrician pages');
+ok(pageMatch({ ...listingDoc, district: 'Pathanamthitta' }, 'electrical', 'pathanamthitta'), 'capitalised district from older listings still matches');
+ok(!pageMatch(listingDoc, 'solar', 'pathanamthitta'), 'listing does not show on unrelated service pages');
+const LB = require('../assets/js/listed-businesses.js');
+ok(/Plumbing · Electrical/.test(LB.cardHTML(listingDoc, '/biz/x/')), 'business card lists the extra trade');
 
 // --- invite ---
 const msg = AB.inviteMessage(L, 'doc123');

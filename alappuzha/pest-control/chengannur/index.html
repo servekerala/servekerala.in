@@ -310,42 +310,51 @@ window.addEventListener('DOMContentLoaded', function() {
 
   const container = document.getElementById('seo-listings-container');
   const serviceId = 'pest';
+  const serviceAliases = [];
   const districtId = 'alappuzha';
   const townName = 'Chengannur';
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const lc = v => String(v || '').toLowerCase().trim();
+  const wantedCats = [serviceId, ...serviceAliases].map(lc);
 
+  // One query on status, then match in the browser: the main category or an "Also offers"
+  // category, and the district in any letter case (older listings store it lower-case).
   db.collection('listings')
     .where('status', '==', 'approved')
-    .where('category', '==', serviceId)
-    .where('district', '==', districtId)
     .get()
     .then((snapshot) => {
-      container.innerHTML = '';
-      
       const filteredDocs = [];
       snapshot.forEach(doc => {
         const data = doc.data();
+        const cats = [data.category, ...(Array.isArray(data.additionalCategories) ? data.additionalCategories : [])].map(lc);
+        if (!cats.some(c => wantedCats.includes(c))) return;
+        if (lc(data.district) !== districtId) return;
         // Fallback to true if townName is missing (e.g. district level page), or if it matches
-        if (!townName || townName.toLowerCase() === districtId || (data.towns && data.towns.toLowerCase().includes(townName.toLowerCase()))) {
+        if (!townName || lc(townName) === districtId || lc(data.towns).includes(lc(townName))) {
           filteredDocs.push(data);
         }
       });
-      
+
       if (filteredDocs.length === 0) {
+        // Keep the cards built into the page, if any; only show the empty state when there are none.
         container.setAttribute('aria-busy', 'false');
-        container.innerHTML = '<div class="directory-empty-state" role="status"><h2>No providers listed here yet</h2><p>There is no approved listing for this service area yet. Browse a nearby town or add your business to the directory.</p><a href="/list-your-business/" class="btn btn-outline">List your business</a></div>';
+        if (!container.querySelector('.info-box')) {
+          container.innerHTML = '<div class="directory-empty-state" role="status"><h2>No providers listed here yet</h2><p>There is no approved listing for this service area yet. Browse a nearby town or add your business to the directory.</p><a href="/list-your-business/" class="btn btn-outline">List your business</a></div>';
+        }
         return;
       }
 
+      container.innerHTML = '';
       container.setAttribute('aria-busy', 'false');
       filteredDocs.forEach(item => {
-        const dateString = item.createdAt ? new Date(item.createdAt.seconds * 1000).toLocaleDateString('en-IN') : '';
-        const addressHTML = item.address ? `<div class="provider-meta-item"><strong>Address:</strong> ${item.address}</div>` : '';
-        const websiteHTML = item.website ? `<div class="provider-meta-item"><strong>Website:</strong> <a href="${item.website}" target="_blank" style="color:var(--primary);">Visit</a></div>` : '';
-        
+        const addressHTML = item.address ? `<div class="provider-meta-item"><strong>Address:</strong> ${esc(item.address)}</div>` : '';
+        const safeWebsite = /^https?:\/\//i.test(String(item.website || '')) ? item.website : '';
+        const websiteHTML = safeWebsite ? `<div class="provider-meta-item"><strong>Website:</strong> <a href="${esc(safeWebsite)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Visit</a></div>` : '';
+
         let actionsHTML = '';
-        if (item.phone) actionsHTML += `<a href="tel:${item.phone.replace(/[^0-9+]/g, '')}" class="btn btn-primary" style="flex:1;text-align:center;">📞 Call</a>`;
+        if (item.phone) actionsHTML += `<a href="tel:${String(item.phone).replace(/[^0-9+]/g, '')}" class="btn btn-primary" style="flex:1;text-align:center;">📞 Call</a>`;
         if (item.whatsapp) {
-          const waDigits = item.whatsapp.replace(/\D/g, '');
+          const waDigits = String(item.whatsapp).replace(/\D/g, '');
           const waNum = waDigits.length === 10 ? `91${waDigits}` : waDigits;
           const waMsg = encodeURIComponent(`Hello ${item.name || ''}, I found your verified profile on ServeKerala.in for ${serviceId} in ${townName || districtId}.`);
           actionsHTML += `<a href="https://wa.me/${waNum}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="flex:1;text-align:center;">💬 WhatsApp</a>`;
@@ -355,14 +364,14 @@ window.addEventListener('DOMContentLoaded', function() {
         card.className = 'info-box';
         card.style.width = '100%';
         card.innerHTML = `
-          <h3>${item.name} <span class="verified-badge">Listed</span></h3>
+          <h3>${esc(item.name)} <span class="verified-badge">Listed</span></h3>
           <div class="provider-meta" style="margin-top: 12px; font-size: 14px; color: var(--text-main);">
-            <div class="provider-meta-item"><strong>Location:</strong> ${item.towns || item.district}</div>
+            <div class="provider-meta-item"><strong>Location:</strong> ${esc(item.towns || item.district)}</div>
             ${addressHTML}
             ${websiteHTML}
           </div>
           <div style="font-size: 14px; color: var(--text-muted); margin-top: 12px; line-height: 1.5; max-height: 80px; overflow: hidden; text-overflow: ellipsis;">
-            ${item.description ? item.description.replace(/\\n/g, '<br>') : 'Contact this business to confirm services and availability.'}
+            ${item.description ? esc(item.description).replace(/\n/g, '<br>') : 'Contact this business to confirm services and availability.'}
           </div>
           <div class="action-buttons" style="margin-top: 20px; display: flex; gap: 10px;">
             ${actionsHTML}
