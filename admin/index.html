@@ -29,7 +29,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="/assets/js/events-loader.js?v=1.0" defer></script>
   <script src="/assets/js/verification-engine.js?v=2.0" defer></script>
-  <script src="/assets/js/admin.js?v=28.1" defer></script>
+  <script src="/assets/js/admin.js?v=28.2" defer></script>
   <script src="/assets/js/seo-tracker.js?v=3.7" defer></script>
 
   <!-- ================= GOOGLE TAG MANAGER ================= -->
@@ -612,6 +612,24 @@
               </div>
             </div>
 
+            <!-- SUPPLY GAPS: customer demand with no matching provider -->
+            <div id="admin-supply-gaps" style="background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:16px; margin-bottom:18px;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+                <div>
+                  <h4 style="margin:0 0 4px; font-size:16px; color:#9a3412; font-weight:800;">🧭 Supply Gaps: where customers ask but no provider can help</h4>
+                  <p style="margin:0; font-size:12.5px; color:#9a3412;">Service + district combinations from the last 60 days with 0 or 1 matching approved provider. Recruit providers here first.</p>
+                </div>
+              </div>
+              <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse:collapse; font-size:13px; text-align:left;">
+                  <thead><tr style="border-bottom:2px solid #fed7aa; color:#9a3412;">
+                    <th style="padding:8px;">Service</th><th style="padding:8px;">District</th><th style="padding:8px;">Towns asked</th>
+                    <th style="padding:8px;">Requests</th><th style="padding:8px;">Matching providers</th><th style="padding:8px;">Latest request</th>
+                  </tr></thead>
+                  <tbody id="admin-supply-gaps-tbody"><tr><td colspan="6" style="padding:14px; color:#9a3412;">Calculating…</td></tr></tbody>
+                </table>
+              </div>
+            </div>
             <div style="overflow-x: auto;">
               <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
                 <thead>
@@ -629,6 +647,42 @@
                   <tr>
                     <td colspan="7" style="padding: 24px; text-align: center; color: #64748b;">Loading service requests...</td>
                   </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- CUSTOMER REVIEWS MODERATION -->
+          <div id="admin-reviews-panel" style="margin-top: 36px; padding-top: 28px; border-top: 2px dashed #cbd5e1;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:12px;">
+              <div>
+                <h3 style="font-size:20px; color:#064e3b; margin:0 0 4px 0; font-weight:800;">⭐ Customer Reviews</h3>
+                <p style="color:var(--text-muted); font-size:13.5px; margin:0;">Latest 100 reviews posted on business profiles. Hide fake, abusive or off-topic reviews. Hidden reviews disappear from the profile and its rating.</p>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select id="reviews-filter-status" style="padding:7px 10px; border-radius:6px; border:1px solid #cbd5e1; font-size:13px; font-weight:600;">
+                  <option value="">All reviews</option>
+                  <option value="published">✅ Published</option>
+                  <option value="hidden">🙈 Hidden</option>
+                  <option value="low">⚠️ 1–2 stars</option>
+                </select>
+                <button type="button" id="btn-refresh-reviews" class="btn btn-outline" style="padding:7px 14px; font-size:13px;">🔄 Refresh Reviews</button>
+              </div>
+            </div>
+            <div style="overflow-x:auto;">
+              <table style="width:100%; border-collapse:collapse; font-size:13px; text-align:left;">
+                <thead>
+                  <tr style="background:#f8fafc; border-bottom:2px solid #cbd5e1; color:#475569;">
+                    <th style="padding:10px;">Date</th>
+                    <th style="padding:10px;">Business</th>
+                    <th style="padding:10px;">Rating</th>
+                    <th style="padding:10px;">Reviewer &amp; Comment</th>
+                    <th style="padding:10px;">Status</th>
+                    <th style="padding:10px; text-align:center;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-reviews-tbody">
+                  <tr><td colspan="6" style="padding:24px; text-align:center; color:#64748b;">Loading reviews...</td></tr>
                 </tbody>
               </table>
             </div>

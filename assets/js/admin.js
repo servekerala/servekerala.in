@@ -2,6 +2,11 @@
 // SERVEKERALA.IN – SECURE ADMIN MODERATION CONTROL PANEL
 // ==========================================================
 
+// Escape text from visitors (forms, reviews, requests) before putting it into admin HTML.
+function skEsc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 // Firebase configuration (Replace with your actual keys from Firebase Console)
 const firebaseConfig = {
   apiKey: "AIzaSyCX0GVM7M09qd2b5FlgvETPzJL702MMpMc",
@@ -609,7 +614,7 @@ if (typeof firebase !== 'undefined') {
         if (eventsContainer) eventsContainer.style.display = 'none';
         if (leadsContainer) leadsContainer.style.display = 'block';
         loadCustomerLeads();
-        if (typeof loadServiceRequests === 'function') loadServiceRequests();
+        if (typeof loadServiceRequests === 'function') loadServiceRequests().then(() => loadAdminReviews());
         return;
       } else if (leadsContainer) {
         leadsContainer.style.display = 'none';
@@ -2332,6 +2337,8 @@ ${whyHTML}
         dbStatusMsg.style.display = 'none';
       }, 5000);
     }
+    // Leads, events, service requests and reviews handlers live outside this function and call it too.
+    window.showDashboardStatus = showDashboardStatus;
 
     // Bind Parameter Add Buttons
 
@@ -4591,24 +4598,24 @@ ${whyHTML}
           <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.15s;">
             <td style="padding: 12px; white-space: nowrap; color: var(--text-muted); font-size: 12.5px;">${dateStr}</td>
             <td style="padding: 12px;">
-              <strong style="color: var(--primary); display: block; font-size: 14px;">${lead.customerName || 'Anonymous'}</strong>
+              <strong style="color: var(--primary); display: block; font-size: 14px;">${skEsc(lead.customerName || 'Anonymous')}</strong>
               <div style="margin-top: 4px; display: flex; gap: 6px; align-items: center;">
-                <a href="tel:${lead.customerPhone}" style="color: #2563eb; text-decoration: none; font-weight: 600;">📞 ${lead.customerPhone}</a>
+                <a href="tel:${skEsc(phoneClean)}" style="color: #2563eb; text-decoration: none; font-weight: 600;">📞 ${skEsc(lead.customerPhone)}</a>
                 <a href="${waLink}" target="_blank" rel="noopener" style="color: #16a34a; text-decoration: none; font-weight: 700; background: #dcfce7; padding: 2px 6px; border-radius: 4px; font-size: 11.5px;">💬 WhatsApp</a>
               </div>
             </td>
             <td style="padding: 12px;">
-              <div style="font-weight: 600; color: var(--text-dark);">${lead.businessName || 'General Lead'}</div>
-              <small style="color: var(--text-muted); font-size: 11.5px;">ID: ${lead.businessId || 'N/A'}</small>
+              <div style="font-weight: 600; color: var(--text-dark);">${skEsc(lead.businessName || 'General Lead')}</div>
+              <small style="color: var(--text-muted); font-size: 11.5px;">ID: ${skEsc(lead.businessId || 'N/A')}</small>
             </td>
             <td style="padding: 12px;">
-              <div style="font-weight: 600;">${lead.serviceNeeded || 'Service'}</div>
-              <div style="color: var(--text-muted); font-size: 12px;">📍 ${lead.customerLocation || lead.businessTown || 'Kerala'}</div>
+              <div style="font-weight: 600;">${skEsc(lead.serviceNeeded || 'Service')}</div>
+              <div style="color: var(--text-muted); font-size: 12px;">📍 ${skEsc(lead.customerLocation || lead.businessTown || 'Kerala')}</div>
             </td>
             <td style="padding: 12px;">${urgencyBadge}</td>
-            <td style="padding: 12px; max-width: 220px; color: var(--text-dark); font-size: 13px;">${lead.notes || '<span style="color:var(--text-muted);font-style:italic;">No extra notes</span>'}</td>
+            <td style="padding: 12px; max-width: 220px; color: var(--text-dark); font-size: 13px;">${lead.notes ? skEsc(lead.notes) : '<span style="color:var(--text-muted);font-style:italic;">No extra notes</span>'}</td>
             <td style="padding: 12px;">
-              <select class="sk-lead-status-select" data-id="${lead.id}" style="padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); font-size: 12.5px; font-weight: 600; background: ${currentStatus === 'new' ? '#fef3c7' : (currentStatus === 'converted' ? '#dcfce7' : '#ffffff')};">
+              <select class="sk-lead-status-select" data-id="${skEsc(lead.id)}" style="padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-color); font-size: 12.5px; font-weight: 600; background: ${currentStatus === 'new' ? '#fef3c7' : (currentStatus === 'converted' ? '#dcfce7' : '#ffffff')};">
                 <option value="new" ${currentStatus === 'new' ? 'selected' : ''}>🔥 New</option>
                 <option value="contacted" ${currentStatus === 'contacted' ? 'selected' : ''}>📞 Contacted</option>
                 <option value="converted" ${currentStatus === 'converted' ? 'selected' : ''}>✅ Converted</option>
@@ -4616,7 +4623,7 @@ ${whyHTML}
               </select>
             </td>
             <td style="padding: 12px; text-align: center;">
-              <button type="button" class="btn btn-outline btn-delete-lead" data-id="${lead.id}" style="padding: 4px 8px; font-size: 12px; color: #dc2626; border-color: #fca5a5;">🗑️</button>
+              <button type="button" class="btn btn-outline btn-delete-lead" data-id="${skEsc(lead.id)}" style="padding: 4px 8px; font-size: 12px; color: #dc2626; border-color: #fca5a5;">🗑️</button>
             </td>
           </tr>
         `;
@@ -4965,6 +4972,7 @@ ${whyHTML}
       if (elCompleted) elCompleted.textContent = cachedServiceRequests.filter(r => r.status === 'completed').length;
 
       renderServiceRequestsTable();
+      renderSupplyGaps();
     } catch (err) {
       console.error('Error fetching service requests:', err);
       tbody.innerHTML = '<tr><td colspan="7" style="padding: 20px; text-align: center; color: #dc2626;">Error loading service requests.</td></tr>';
@@ -5010,22 +5018,22 @@ ${whyHTML}
       tr.style.borderBottom = '1px solid #e2e8f0';
       tr.innerHTML = `
         <td style="padding: 10px; vertical-align: top;">
-          <div style="font-family:monospace; font-weight:800; color:#064e3b; font-size:12px;">${req.referenceId || req.id}</div>
+          <div style="font-family:monospace; font-weight:800; color:#064e3b; font-size:12px;">${skEsc(req.referenceId || req.id)}</div>
           <div style="font-size:11.5px; color:#64748b;">${dateStr}</div>
           ${req.detectedDuplicate ? '<span style="display:inline-block; margin-top:4px; background:#fee2e2; color:#b91c1c; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">⚠️ POSSIBLE DUPLICATE</span>' : ''}
         </td>
         <td style="padding: 10px; vertical-align: top;">
-          <div style="font-weight:700; color:#0f172a;">${req.customerName || '-'}</div>
-          <div style="font-size:12px; color:#047857; font-weight:600;">📞 ${req.customerPhone || '-'}</div>
+          <div style="font-weight:700; color:#0f172a;">${skEsc(req.customerName || '-')}</div>
+          <div style="font-size:12px; color:#047857; font-weight:600;">📞 ${skEsc(req.customerPhone || '-')}</div>
           <div style="font-size:11px; color:#64748b;">Consent: ${req.consentGiven ? '✅ Yes' : '❌ No'}</div>
         </td>
         <td style="padding: 10px; vertical-align: top;">
-          <div style="font-weight:700; color:#0f172a;">${req.category || '-'}</div>
-          <div style="font-size:12px; color:#475569;">📍 ${req.town || ''}, ${req.district || ''}</div>
+          <div style="font-weight:700; color:#0f172a;">${skEsc(req.category || '-')}</div>
+          <div style="font-size:12px; color:#475569;">📍 ${skEsc(req.town || '')}, ${skEsc(req.district || '')}</div>
         </td>
         <td style="padding: 10px; vertical-align: top; max-width: 240px;">
-          <div style="font-size:12.5px; color:#334155; line-height:1.4;">${(req.description || '').slice(0, 120)}${(req.description || '').length > 120 ? '...' : ''}</div>
-          ${req.preferredTime ? `<div style="font-size:11px; color:#64748b; margin-top:4px;">🕒 ${req.preferredTime}</div>` : ''}
+          <div style="font-size:12.5px; color:#334155; line-height:1.4;">${skEsc((req.description || '').slice(0, 120))}${(req.description || '').length > 120 ? '...' : ''}</div>
+          ${req.preferredTime ? `<div style="font-size:11px; color:#64748b; margin-top:4px;">🕒 ${skEsc(req.preferredTime)}</div>` : ''}
         </td>
         <td style="padding: 10px; vertical-align: top;">
           <div style="font-size:12px; font-weight:700; color:#0369a1;">Assigned: ${assignedCount}</div>
@@ -5035,7 +5043,7 @@ ${whyHTML}
           ${statusBadgeMap[req.status] || statusBadgeMap.new}
         </td>
         <td style="padding: 10px; vertical-align: top; text-align: center;">
-          <button type="button" class="btn-admin btn-assign-sr" data-id="${req.id}" style="background:#065f46; color:#fff; border:none; font-weight:700; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px;">
+          <button type="button" class="btn-admin btn-assign-sr" data-id="${skEsc(req.id)}" style="background:#065f46; color:#fff; border:none; font-weight:700; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px;">
             🎯 Assign / Manage
           </button>
         </td>
@@ -5057,10 +5065,10 @@ ${whyHTML}
     document.getElementById('assign-req-notes').value = req.adminNotes || '';
 
     document.getElementById('assign-req-summary').innerHTML = `
-      <div><strong>Customer:</strong> ${req.customerName} (📞 ${req.customerPhone} / 💬 ${req.customerWhatsapp || req.customerPhone})</div>
-      <div><strong>Service &amp; Location:</strong> ${req.category} in ${req.town}, ${req.district}</div>
-      <div><strong>Requirement:</strong> ${req.description}</div>
-      <div><strong>Consent Recorded:</strong> ${req.consentTimestamp || 'Yes'}</div>
+      <div><strong>Customer:</strong> ${skEsc(req.customerName)} (📞 ${skEsc(req.customerPhone)} / 💬 ${skEsc(req.customerWhatsapp || req.customerPhone)})</div>
+      <div><strong>Service &amp; Location:</strong> ${skEsc(req.category)} in ${skEsc(req.town)}, ${skEsc(req.district)}</div>
+      <div><strong>Requirement:</strong> ${skEsc(req.description)}</div>
+      <div><strong>Consent Recorded:</strong> ${skEsc(req.consentTimestamp || 'Yes')}</div>
     `;
 
     // Populate matching / district providers list
@@ -5085,10 +5093,10 @@ ${whyHTML}
         const ownerMail = (p.ownerEmail || p.email || '').toLowerCase().trim();
         return `
           <label style="display:flex; align-items:flex-start; gap:8px; padding:8px; border-bottom:1px solid #f1f5f9; cursor:pointer; font-size:12.5px;">
-            <input type="checkbox" class="sr-assign-checkbox" value="${p.id}" data-email="${ownerMail}" ${isChecked} style="margin-top:3px;">
+            <input type="checkbox" class="sr-assign-checkbox" value="${skEsc(p.id)}" data-email="${skEsc(ownerMail)}" ${isChecked} style="margin-top:3px;">
             <div style="flex:1;">
-              <div style="font-weight:700; color:#0f172a;">${p.name} ${isMatched}</div>
-              <div style="font-size:11.5px; color:#64748b;">${p.category} · ${p.towns || p.district} · Owner: <code>${ownerMail || 'No owner email linked'}</code></div>
+              <div style="font-weight:700; color:#0f172a;">${skEsc(p.name)} ${isMatched}</div>
+              <div style="font-size:11.5px; color:#64748b;">${skEsc(p.category)} · ${skEsc(p.towns || p.district)} · Owner: <code>${skEsc(ownerMail || 'No owner email linked')}</code></div>
             </div>
           </label>
         `;
@@ -5165,11 +5173,143 @@ ${whyHTML}
     }
   }
 
+  // ==================== SUPPLY GAPS (demand without matching providers) ====================
+  // Same matching rule as request-service.js: category (or listed services) + same district or town.
+  function countMatchingProviders(req) {
+    const norm = s => String(s || '').toLowerCase().trim();
+    const cat = norm(req.category);
+    const dist = norm(req.district);
+    const town = norm(req.town);
+    return cachedAllApprovedListings.filter(p => {
+      const catMatch = norm(p.category) === cat || (cat && norm(p.servicesOffered).includes(cat));
+      if (!catMatch) return false;
+      if (norm(p.district) === dist) return true;
+      const towns = Array.isArray(p.towns) ? p.towns.map(norm) : String(p.towns || '').split(/[,;|]/).map(norm).filter(Boolean);
+      return Boolean(town) && towns.some(t => t === town || t.includes(town) || town.includes(t));
+    }).length;
+  }
+
+  function renderSupplyGaps() {
+    const tbody = document.getElementById('admin-supply-gaps-tbody');
+    if (!tbody) return;
+    const cutoff = Date.now() - 60 * 86400000;
+    const groups = new Map();
+    cachedServiceRequests.forEach(req => {
+      if (req.status === 'spam' || req.detectedDuplicate) return;
+      const t = req.createdAt?.seconds ? req.createdAt.seconds * 1000 : (req.createdAt ? new Date(req.createdAt).getTime() : Date.now());
+      if (t < cutoff) return;
+      const key = `${String(req.category || '').toLowerCase()}|${String(req.district || '').toLowerCase()}`;
+      let g = groups.get(key);
+      if (!g) {
+        g = { category: req.category || '-', district: req.district || '-', requests: 0, towns: new Set(), latest: 0, providers: countMatchingProviders(req) };
+        groups.set(key, g);
+      }
+      g.requests++;
+      if (req.town) g.towns.add(req.town);
+      g.latest = Math.max(g.latest, t);
+    });
+    const gaps = [...groups.values()].filter(g => g.providers <= 1)
+      .sort((a, b) => (a.providers - b.providers) || (b.requests - a.requests));
+    if (gaps.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="padding:14px; color:#15803d; font-weight:600;">✅ No gaps: every recent request has at least 2 matching providers.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = gaps.map(g => `
+      <tr style="border-bottom:1px solid #fed7aa;">
+        <td style="padding:8px; font-weight:700;">${skEsc(g.category)}</td>
+        <td style="padding:8px;">${skEsc(g.district)}</td>
+        <td style="padding:8px; color:#475569;">${skEsc([...g.towns].slice(0, 5).join(', ') || '-')}</td>
+        <td style="padding:8px; font-weight:800;">${g.requests}</td>
+        <td style="padding:8px;"><span style="font-weight:800; color:${g.providers === 0 ? '#b91c1c' : '#b45309'};">${g.providers}</span>${g.providers === 0 ? ' <span style="font-size:11px; color:#b91c1c;">nobody can help</span>' : ''}</td>
+        <td style="padding:8px; color:#64748b; white-space:nowrap;">${new Date(g.latest).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td>
+      </tr>`).join('');
+  }
+
+  // ==================== CUSTOMER REVIEWS MODERATION ====================
+  let cachedReviews = [];
+
+  async function loadAdminReviews() {
+    const tbody = document.getElementById('admin-reviews-tbody');
+    if (!tbody || !db) return;
+    tbody.innerHTML = '<tr><td colspan="6" style="padding:24px; text-align:center; color:#64748b;">Fetching reviews...</td></tr>';
+    try {
+      const snap = await db.collection('reviews').orderBy('createdAt', 'desc').limit(100).get();
+      cachedReviews = [];
+      snap.forEach(d => cachedReviews.push({ id: d.id, ...d.data() }));
+      renderAdminReviews();
+    } catch (err) {
+      console.error('Error loading reviews:', err);
+      tbody.innerHTML = '<tr><td colspan="6" style="padding:20px; text-align:center; color:#dc2626;">Error loading reviews. Check that the new Firestore rules are deployed.</td></tr>';
+    }
+  }
+
+  function renderAdminReviews() {
+    const tbody = document.getElementById('admin-reviews-tbody');
+    if (!tbody) return;
+    const filter = document.getElementById('reviews-filter-status')?.value || '';
+    let list = cachedReviews;
+    if (filter === 'low') list = list.filter(r => Number(r.rating) <= 2);
+    else if (filter) list = list.filter(r => (r.status || 'published') === filter);
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="padding:24px; text-align:center; color:#64748b;">No reviews yet.</td></tr>';
+      return;
+    }
+    const nameOf = id => (cachedAllApprovedListings.find(p => p.id === id) || {}).name || id;
+    tbody.innerHTML = list.map(r => {
+      const rating = Math.max(0, Math.min(5, Number(r.rating) || 0));
+      const date = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
+      const hidden = r.status === 'hidden';
+      return `
+        <tr style="border-bottom:1px solid #e2e8f0; ${hidden ? 'opacity:0.6;' : ''}">
+          <td style="padding:10px; white-space:nowrap; color:#64748b;">${date}</td>
+          <td style="padding:10px;"><a href="/listing/${encodeURIComponent(r.businessId || '')}/#reviews" target="_blank" rel="noopener" style="font-weight:700;">${skEsc(nameOf(r.businessId))}</a></td>
+          <td style="padding:10px; color:#d97706; white-space:nowrap; font-weight:700;">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</td>
+          <td style="padding:10px; max-width:320px;"><strong>${skEsc(r.reviewerName || 'Customer')}</strong>
+            <div style="font-size:12.5px; color:#334155; white-space:pre-line;">${skEsc(r.comment || '')}</div></td>
+          <td style="padding:10px;">${hidden
+            ? '<span style="background:#f1f5f9; color:#475569; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">🙈 Hidden</span>'
+            : '<span style="background:#dcfce7; color:#15803d; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700;">✅ Published</span>'}</td>
+          <td style="padding:10px; text-align:center; white-space:nowrap;">
+            <button type="button" class="btn btn-outline sk-review-toggle" data-id="${skEsc(r.id)}" data-next="${hidden ? 'published' : 'hidden'}" style="padding:4px 10px; font-size:12px;">${hidden ? 'Publish' : 'Hide'}</button>
+            <button type="button" class="btn btn-outline sk-review-delete" data-id="${skEsc(r.id)}" style="padding:4px 8px; font-size:12px; color:#dc2626; border-color:#fca5a5;">🗑️</button>
+          </td>
+        </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('.sk-review-toggle').forEach(btn => btn.addEventListener('click', async () => {
+      try {
+        await db.collection('reviews').doc(btn.dataset.id).update({ status: btn.dataset.next, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        showDashboardStatus(btn.dataset.next === 'hidden' ? 'Review hidden from the public profile.' : 'Review published again.', 'alert-success');
+        loadAdminReviews();
+      } catch (err) {
+        console.error('Review update failed:', err);
+        showDashboardStatus('Failed to update review.', 'alert-error');
+      }
+    }));
+    tbody.querySelectorAll('.sk-review-delete').forEach(btn => btn.addEventListener('click', async () => {
+      if (!confirm('Permanently delete this review?')) return;
+      try {
+        await db.collection('reviews').doc(btn.dataset.id).delete();
+        showDashboardStatus('Review deleted.', 'alert-success');
+        loadAdminReviews();
+      } catch (err) {
+        console.error('Review delete failed:', err);
+        showDashboardStatus('Failed to delete review.', 'alert-error');
+      }
+    }));
+  }
+
+  function setupReviewsHandlers() {
+    document.getElementById('btn-refresh-reviews')?.addEventListener('click', loadAdminReviews);
+    document.getElementById('reviews-filter-status')?.addEventListener('change', renderAdminReviews);
+  }
+
   // Safe dashboard auto-initialization across all execution contexts
   function startAdminApp() {
     initAdminDashboard();
     setupEventAndLeadBindings();
     setupServiceRequestsHandlers();
+    setupReviewsHandlers();
     if (typeof loadDirectoryParameters === 'function') {
       loadDirectoryParameters().catch(e => console.warn('Directory params note:', e));
     }
